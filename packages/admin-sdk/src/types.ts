@@ -319,8 +319,32 @@ export interface PostRowAction {
   priority?: number;
 }
 
-/** Danh sách khác (ngoài bài viết) cho plugin mở rộng: người dùng, bình luận, media. */
-export type AdminListName = "users" | "comments" | "media";
+/** Danh sách có thể thêm cột, nút trên dòng và thao tác hàng loạt. */
+export type AdminListName =
+  /** Dòng người dùng từ API, có id, userName, displayName và roles. */
+  | "users"
+  /** Dòng bình luận từ API, có id, postId, authorName, content và status. */
+  | "comments"
+  /** Dòng tệp từ API, có id, fileName, url, mimeType và sizes. */
+  | "media"
+  /** Dòng phân loại từ API, có id, name, slug và taxonomy (tên loại phân loại). */
+  | "terms"
+  /** Dòng tiện ích đã cài, có slug, name, version và isActive. */
+  | "plugins"
+  /** Dòng giao diện đã cài, có slug, name, version, manifest và isActive. */
+  | "themes"
+  /** Dòng menu, có id, name, slug, locale, items và locations. */
+  | "menus"
+  /** Dòng bài gửi biểu mẫu, có id, formId, data, read và createdAt. */
+  | "forms"
+  /** Dòng nhật ký, có id, action, userId, objectType, objectId và createdAt. */
+  | "audit"
+  /** Dòng lần dựng, có id, trigger, status và createdAt. */
+  | "builds"
+  /** Dòng gói trên kho, có slug, kind, name, version và installedVersion. */
+  | "store"
+  /** Dòng dữ liệu gồm các trường của bảng, id, ngữ cảnh plugin và table, cùng dòng gốc trong record. */
+  | "plugin-data";
 
 /** Mẫu (pattern): đoạn nội dung dựng sẵn, chèn = chép khối vào bài. */
 /**
@@ -355,7 +379,7 @@ export interface EditorPattern {
   content: unknown;
 }
 
-/** Cột thêm vào danh sách người dùng / bình luận / media. row = một dòng của API admin. */
+/** Cột thêm vào một danh sách. Mỗi danh sách truyền một dòng theo AdminListName. */
 export interface ListColumn {
   list: AdminListName;
   id: string;
@@ -365,7 +389,7 @@ export interface ListColumn {
   component: ComponentType<{ row: any }>;
 }
 
-/** Nút trên từng dòng của danh sách người dùng / bình luận / media (user_row_actions, comment_row_actions…). */
+/** Nút trên từng dòng của một danh sách. */
 export interface ListRowAction {
   list: AdminListName;
   id: string;
@@ -376,17 +400,23 @@ export interface ListRowAction {
   priority?: number;
 }
 
-/** Thao tác hàng loạt trên danh sách người dùng / bình luận / media. */
-export interface ListBulkAction {
-  list: AdminListName;
+interface ListBulkActionOptions {
   id: string;
   title: string;
   icon?: ComponentType<any>;
   /** Hỏi lại trước khi chạy ({0} = số mục). */
   confirm?: string;
-  run(ids: number[]): Promise<void | string>;
   priority?: number;
 }
+
+/** Thao tác hàng loạt nhận khóa thật của các dòng được chọn. */
+export type ListBulkAction = ListBulkActionOptions & (
+  | { list: "users" | "comments" | "media" | "menus" | "forms" | "audit" | "builds"; run(ids: number[]): Promise<void | string> }
+  | { list: "plugins" | "themes"; run(ids: string[]): Promise<void | string> }
+  | { list: "store"; run(ids: string[], context: { kind: "plugin" | "theme" }): Promise<void | string> }
+  | { list: "terms"; run(ids: number[], context: { taxonomy: string }): Promise<void | string> }
+  | { list: "plugin-data"; run(ids: Array<string | number>, context: { plugin: string; table: string }): Promise<void | string> }
+);
 
 /** Thao tác hàng loạt trên danh sách bài (hiện khi chọn nhiều dòng). */
 export interface PostBulkAction {
