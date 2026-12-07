@@ -180,6 +180,7 @@ function compare() {
   const [, fa, fb] = a._;
   if (!fa || !fb) die("thiếu <gốc.json> <theme.json>");
   const A = readJson(fa), B = readJson(fb);
+  if (A.width !== B.width || A.seconds !== B.seconds) die("hai bản ghi chuyển động phải có cùng độ rộng và thời lượng");
   const tol = Number(a.tolerance ?? 0.15);
   const errs = [], warns = [];
   const near = (x, y) => Math.abs(x - y) <= Math.max(60, x * tol);

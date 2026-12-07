@@ -11,7 +11,7 @@ const site = path.join(dir, "site");
 fs.mkdirSync(site);
 fs.writeFileSync(path.join(site, "dot.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="4"/></svg>');
 fs.writeFileSync(path.join(site, "a.css"), "body.home .hero{background:url(dot.svg) repeat;height:300px}\nbody{margin:0}\n");
-fs.writeFileSync(path.join(site, "index.html"), '<!doctype html><html><head><link rel="stylesheet" href="a.css"></head><body class="home"><header>Hi</header><div class="hero"></div></body></html>');
+fs.writeFileSync(path.join(site, "index.html"), '<!doctype html><html><head><link rel="stylesheet" href="a.css"><link rel="stylesheet"></head><body class="home"><header>Hi</header><div class="hero"></div></body></html>');
 const port = 18000 + Math.floor(Math.random() * 1000);
 const here = path.dirname(new URL(import.meta.url).pathname);
 const srv = spawn(process.execPath, [path.join(here, "serve.mjs"), site, "--port", String(port)], { stdio: "ignore" });
@@ -23,6 +23,7 @@ try {
   run("snapshot.mjs", url, path.join(dir, "b"), "--widths", "800", "--wait", "100");
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "a", "meta.json"), "utf8"));
   assert.equal(meta.body.class, "home");
+  assert.ok(fs.readdirSync(path.join(dir, "a", "css")).some((name) => name.includes("nohref")));
   run("compare.mjs", path.join(dir, "a"), path.join(dir, "b")); // ném lỗi nếu mã thoát khác 0
   run("css-port.mjs", path.join(dir, "a"), path.join(dir, "theme"));
   const css = fs.readFileSync(path.join(dir, "theme", "assets", "css", "source.css"), "utf8");

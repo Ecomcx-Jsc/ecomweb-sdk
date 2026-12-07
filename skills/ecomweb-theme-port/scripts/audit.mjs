@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Kiểm tra cũ của v2. Dùng verify.mjs để lấy trạng thái nghiệm thu.
 // Kiểm tĩnh một theme Ecomweb vừa chuyển: bắt các lỗi lặp lại nhiều nhất khi chuyển từ WP/HTML sang.
 // Mỗi dòng LỖI phải sửa hết trước khi chạy compare.mjs; CẢNH BÁO thì đọc và quyết định.
 //

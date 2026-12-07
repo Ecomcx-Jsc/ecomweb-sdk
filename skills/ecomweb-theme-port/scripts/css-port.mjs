@@ -11,6 +11,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { args, die, mkdir, readJson, writeJson } from "./lib.mjs";
 
+import { assetReader } from "./source-assets.mjs";
+
 const a = args();
 const [snap, theme] = a._;
 if (!snap || !theme) die("cách dùng: node css-port.mjs <thư-mục-snapshot> <thư-mục-theme> [--wrapper body-wrapper] [--name source]");
@@ -26,12 +28,7 @@ mkdir(cssDir); mkdir(fileDir);
 const report = { files: [], skipped: [], missing: [], imports: [], bodySelectors: 0, external: [] };
 const saved = new Map(); // URL tuyệt đối -> tên file đã lưu
 
-async function fetchBuf(u) {
-  try {
-    const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0 ecomweb-theme-port" } });
-    return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
-  } catch { return null; }
-}
+const fetchBuf = assetReader(theme);
 
 /** Tải một file CSS tham chiếu về assets/files, trả đường dẫn tương đối từ assets/css. */
 async function asset(raw, base) {

@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "source": {
+    "url": "https://nguon.example/",
+    "hosts": [
+      "nguon.example"
+    ]
+  },
+  "pending": [],
+  "features": [
+    {
+      "id": "custom-fields",
+      "plugin": "ecomcx-custom-fields",
+      "status": "du"
+    },
+    {
+      "id": "contact-form",
+      "plugin": "ecx-contact-form",
+      "status": "du"
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "url": "https://nguon.example/",
+      "route": "/",
+      "template": "templates/index.tsx",
+      "snapshot": "orig/home",
+      "blocks": [
+        {
+          "id": "home-hero",
+          "name": "Hero",
+          "kind": "content",
+          "selector": ".hero",
+          "target": "components/Hero.tsx",
+          "data": "acf:hero",
+          "behaviors": [
+            {
+              "library": "swiper",
+              "adapter": "SwiperAdapter"
+            }
+          ]
+        },
+        {
+          "id": "home-tags",
+          "name": "Tags",
+          "kind": "widget",
+          "selector": ".tags",
+          "target": "components/Tags.tsx",
+          "data": "posts",
+          "behaviors": []
+        },
+        {
+          "id": "home-breadcrumb",
+          "name": "Breadcrumb",
+          "kind": "breadcrumb",
+          "selector": ".c-breadcrumbs",
+          "target": "components/Breadcrumb.tsx",
+          "data": "data",
+          "behaviors": [],
+          "dataSample": [
+            "Trang chủ Cửa hàng Son môi"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blog",
+      "url": "https://nguon.example/blog/",
+      "route": "/blog",
+      "template": "templates/home.tsx",
+      "snapshot": "orig/blog",
+      "blocks": [
+        {
+          "id": "blog-tags",
+          "name": "BlogTags",
+          "kind": "widget",
+          "selector": ".tags",
+          "target": "components/BlogTags.tsx",
+          "data": "posts",
+          "behaviors": []
+        }
+      ]
+    }
+  ]
+}

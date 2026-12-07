@@ -22,7 +22,7 @@ Mỗi template và layout là **Server Component** (async được, gọi API đ
 ├── acf.json          # trường tuỳ biến (plugin ecomcx-custom-fields)
 ├── locales/en.json   # chữ giao diện gốc; vi.json bản dịch
 ├── extend.tsx        # shortcode/slot/filter của theme (tuỳ chọn)
-└── package.json      # dependency npm phải ghi phiên bản cụ thể ("swiper": "11.2.6")
+└── package.json      # dependency npm phải ghi phiên bản cụ thể ("swiper": "11.2.10")
 ```
 
 ## theme.json (mẫu cho theme chuyển từ site bán hàng)
@@ -189,7 +189,7 @@ Post: `id`, `title`, `slug`, `link`, `excerpt`, `featuredMedia { url, alt, width
       { "key": "kidzone_tab_hero", "label": "Banner", "type": "tab" },
       { "key": "kidzone_hero_title", "label": "Tiêu đề", "type": "text", "defaultValue": "Summer Sale" },
       { "key": "kidzone_hero_image", "label": "Ảnh", "type": "media" },
-      { "key": "kidzone_hero_slides", "label": "Slide", "type": "repeater", "subFields": [
+      { "key": "kidzone_hero_slides", "label": "Slide", "type": "repeater", "sub_fields": [
         { "key": "t01", "label": "Chữ", "type": "text" }, { "key": "i01", "label": "Ảnh", "type": "media" } ] }
     ]
   }]
@@ -213,11 +213,11 @@ Post: `id`, `title`, `slug`, `link`, `excerpt`, `featuredMedia { url, alt, width
   - `cart.add({ id, variantId, name, price }, qty)`, `cart.items()`, `cart.count()`, `cart.remove(key)`, `cart.quote()` (giá thật từ máy chủ).
   - `paths.cart`, `paths.checkout`.
   - Sự kiện `ecx:cart` khi giỏ đổi.
-- Server: `const shop = await getPlugin("ecomcx-ecommerce")`, rồi `shop.getPaths()`, `shop.getUrls()`, `shop.formatPrice(minor, "VND", "vi")`. Trả `null` khi plugin chưa bật: kiểm `if (shop)` và ẩn nút giỏ.
+- Trong Server Component, dùng `getPlugin<ShopApi>("ecomcx-ecommerce", site)` và `await shop?.getPaths(site.locale)`. Khai kiểu theo hàm dùng, chẳng hạn `type ShopApi = { getPaths(locale?: string): Promise<{ cart: string; checkout: string }> }`. Ẩn nút giỏ khi plugin chưa bật. Xem kiểu `getUrls` và `formatPrice` trong frontend của plugin nếu cần các hàm đó.
 - Trang giỏ và thanh toán:
   - Bản gốc vẽ bằng HTML thật: giữ markup gốc, dữ liệu lấy từ `cart.*`.
   - Bản gốc là WooCommerce Blocks (vẽ bằng JS, bản chụp chỉ có khung rỗng): dùng shortcode `[cart]`/`[checkout]` của plugin và viết CSS cho class `ec-*` của plugin để giống mẫu.
-- Wishlist và so sánh (YITH…): plugin không có, theme tự làm bằng `localStorage` khóa riêng của theme (`<slug>_wishlist`).
+- Wishlist, so sánh, đánh giá (YITH…): dùng `ecomcx-shop-extras` theo quyết định ở `port/decisions.json` (`window.ecomcx.wishlist.*`, `[product-reviews]`). Không tự đọc/ghi `localStorage` — `verify` báo lỗi `localstorage-ban-hang`. Người dùng chọn `drop` thì bỏ nút.
 - Không tự ghép URL sản phẩm hay danh mục. Chủ shop đổi được đường dẫn theo ngôn ngữ.
 
 ## Dịch chữ

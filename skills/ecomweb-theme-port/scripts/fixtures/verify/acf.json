@@ -1,0 +1,8 @@
+{
+  "groups": [
+    { "id": "hero", "rules": {}, "fields": [
+      { "key": "hero", "label": "Tiêu đề", "type": "text", "default": "Bản gốc" },
+      { "key": "wrong", "label": "Sai kiểu", "type": "image" }
+    ] }
+  ]
+}

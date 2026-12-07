@@ -18,11 +18,17 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { args, browser, die, mkdir } from "./lib.mjs";
 
+import { assetReader } from "./source-assets.mjs";
+
 const a = args();
 const [domFile] = a._;
 if (!domFile || typeof a.select !== "string" || typeof a.out !== "string") die('cách dùng: node html2jsx.mjs <dom.html> --select ".hero" --out components/home/Hero.tsx [--name Hero] [--all]');
 const out = path.resolve(a.out);
 const name = typeof a.name === "string" ? a.name : path.basename(out).replace(/\.tsx$/, "");
+// Tên file media theo basename của --out (không theo --name): hai lần sinh cùng thư mục với --name khác nhau
+// vẫn không ghi đè module media của nhau; đường import trong TSX phải trỏ đúng file đó.
+const mediaFile = out.replace(/\.tsx$/, ".media.ts");
+const mediaModule = `./${path.basename(mediaFile).replace(/\.ts$/, "")}`;
 let themeDir = path.dirname(out);
 while (themeDir !== path.dirname(themeDir) && !fs.existsSync(path.join(themeDir, "theme.json"))) themeDir = path.dirname(themeDir);
 if (!fs.existsSync(path.join(themeDir, "theme.json"))) die(`--out phải nằm trong thư mục theme (có theme.json): ${out}`);
@@ -184,14 +190,15 @@ if (!res.count) die(`không có phần tử khớp "${a.select}" trong ${domFile
 // Tải ảnh
 mkdir(mediaDir);
 const imports = [], failed = [];
+const readAsset = assetReader(themeDir);
 for (const [u, key] of res.urls) {
   const base0 = (path.basename(new URL(u).pathname) || "file").replace(/[^a-z0-9._-]+/gi, "_");
   const file = `${crypto.createHash("sha1").update(u).digest("hex").slice(0, 6)}-${base0}`;
   const dest = path.join(mediaDir, file);
   if (!fs.existsSync(dest)) {
-    const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0 ecomweb-theme-port" } }).catch(() => null);
-    if (!r || !r.ok) { failed.push(u); imports.push({ key, url: u, file: null }); continue; }
-    fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
+    const bytes = await readAsset(u);
+    if (!bytes) { failed.push(u); imports.push({ key, url: u, file: null }); continue; }
+    fs.writeFileSync(dest, bytes);
   }
   imports.push({ key, url: u, file: dest });
 }
@@ -208,7 +215,7 @@ ${imports.map((x) => `  ${x.key}: ${x.file ? `${x.key}.src ?? ${x.key}` : JSON.s
 const needsCss = res.jsx.includes("as CSSProperties");
 const tsx = `// Sinh tự động bởi html2jsx.mjs từ ${path.basename(domFile)} (${a.select}${a.all ? ", --all" : ""}).
 // Giữ NGUYÊN thẻ + class của bản gốc. Bước sau: thay chữ/ảnh demo bằng ACF/dữ liệu, thay hành vi bằng kit/.
-${needsCss ? 'import type { CSSProperties } from "react";\n' : ""}${res.urls.length ? `import { M } from "./${name}.media";\n` : ""}
+${needsCss ? 'import type { CSSProperties } from "react";\n' : ""}${res.urls.length ? `import { M } from "${mediaModule}";\n` : ""}
 export default function ${name}() {
   return (
     <>
@@ -218,8 +225,8 @@ ${res.jsx}
 }
 `;
 fs.writeFileSync(out, tsx);
-if (res.urls.length) fs.writeFileSync(out.replace(/\.tsx$/, ".media.ts"), mediaTs);
-console.log(`đã ghi ${out} (${res.count} khối, ${(tsx.length / 1024).toFixed(0)} KB)${res.urls.length ? ` + ${name}.media.ts (${imports.length - failed.length}/${imports.length} ảnh)` : ""}`);
+if (res.urls.length) fs.writeFileSync(mediaFile, mediaTs);
+console.log(`đã ghi ${out} (${res.count} khối, ${(tsx.length / 1024).toFixed(0)} KB)${res.urls.length ? ` + ${path.basename(mediaFile)} (${imports.length - failed.length}/${imports.length} ảnh)` : ""}`);
 for (const k of res.kits) console.log(`  gỡ khung ${k.kit === "OwlCarousel" ? "Owl" : "Slick"} ở .${k.cls} (${k.items} slide): bọc lại bằng <${k.kit}> của kit/Carousel tại chỗ đánh dấu KIT`);
 if (res.unknownAttrs) console.log(`  ${res.unknownAttrs} thuộc tính lạ đưa vào {...{}} (giữ nguyên trong HTML)`);
 if (failed.length) console.log(`  ẢNH KHÔNG TẢI ĐƯỢC (còn URL gốc):\n    ${failed.slice(0, 10).join("\n    ")}`);

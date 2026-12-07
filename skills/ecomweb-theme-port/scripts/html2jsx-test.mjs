@@ -42,6 +42,15 @@ try {
   assert.ok(!/onclick|alert\(1\)|<script/.test(tsx), "phải bỏ script và on*");
   assert.match(tsx, /src=\{M\.m\d\}/, "ảnh lazyload phải dùng nguồn thật");
   assert.ok(fs.readdirSync(path.join(theme, "assets", "media")).length === 2, "phải tải 2 ảnh");
+  // --name khác basename --out: tên component theo --name, file media + đường import theo --out.
+  const out2 = path.join(theme, "components", "Promo.tsx");
+  execFileSync(process.execPath, [path.join(here, "html2jsx.mjs"), path.join(site, "dom.html"), "--select", ".hero", "--out", out2, "--name", "Banner", "--base", `http://127.0.0.1:${port}/`], { stdio: "pipe" });
+  const tsx2 = fs.readFileSync(out2, "utf8");
+  assert.match(tsx2, /export default function Banner\(\)/, "tên component phải theo --name");
+  assert.match(tsx2, /import \{ M \} from "\.\/Promo\.media";/, "import media phải trỏ basename của --out");
+  assert.ok(fs.existsSync(path.join(theme, "components", "Promo.media.ts")), "file media phải theo basename --out");
+  assert.ok(!fs.existsSync(path.join(theme, "components", "Banner.media.ts")), "không được đặt tên media theo --name");
+  assert.ok(fs.readdirSync(path.join(theme, "assets", "media")).length === 2, "lần hai không tải lại ảnh");
   // kiểm kiểu
   fs.writeFileSync(path.join(theme, "tsconfig.json"), JSON.stringify({ compilerOptions: { jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: true, module: "ESNext", moduleResolution: "Bundler", target: "ES2022", lib: ["DOM", "ES2022"], typeRoots: [path.join(nm, "@types")], paths: { react: [path.join(nm, "@types/react")], "react/jsx-runtime": [path.join(nm, "@types/react/jsx-runtime")] } }, include: ["components/*.tsx"] }));
   execFileSync(path.join(nm, ".bin", "tsc"), ["-p", theme], { stdio: "inherit" });

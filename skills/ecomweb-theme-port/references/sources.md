@@ -29,19 +29,21 @@ Phần chung cho mọi loại đã nằm trong SKILL.md. Mục dưới đây ch�
   - kiểu mới: `e-con` / `e-con-inner`.
 - Mỗi phần tử có class `elementor-element-<id>` mà CSS của trang (`post-<id>.css`, hoặc `<style>` inline) bám vào. **Giữ nguyên các id này.** Đổi id là mất kiểu.
 - CSS theo trang: `elementor/css/post-<id>.css` (mỗi trang một file) và `post-<kit>.css` (biến `--e-global-color-*`, `--e-global-typography-*`). Kit dùng chung: gộp vào `source.css`. File của từng trang: `css-port --name page-<tên>` rồi import trong template của trang đó.
+- Elementor cũng dùng tên `post-<id>.css` cho header, footer và template block dùng chung. Đối chiếu ID với DOM và các stylesheet lặp lại ở nhiều trang trước khi chọn nơi nạp CSS.
+- Khi so hình, đối chiếu thứ tự CSS theme, plugin, Kit và trang trong `css/order.json`. Kiểm thêm CSS widget, thẻ `<style>`, thuộc tính `style` và các class gốc làm phạm vi của selector. Nếu CSS thiếu, ghi URL, tệp, selector và kích thước màn hình có lỗi. Với ảnh hoặc font khai trong `@import`, kiểm cả file đã chép, URL trong CSS sinh ra và request trên trình duyệt. Báo cáo tải thiếu có thể trỏ vào chính URL cục bộ đã được viết lại.
 - Thuộc tính `data-settings` (JSON) quyết định hành vi:
   - `"sticky"`: header dính;
   - `"animation"`/`"_animation"`: hiệu ứng xuất hiện, gắn class `elementor-invisible` cho tới khi cuộn tới, rồi đổi thành `animated <tên>`;
   - `"background_slideshow_gallery"`: nền trình chiếu;
   - `"motion_fx_*"`: hiệu ứng chuyển động khi cuộn.
 
-  Hiệu ứng xuất hiện: `kit/Reveal` (đọc `data-settings`, gỡ `elementor-invisible`, thêm `animated <tên>`, theo `_tablet`/`_mobile`). Header dính: `kit/ScrollClass`. Nền trình chiếu: `kit/Carousel` hoặc component riêng.
+  Hiệu ứng xuất hiện: `kit/Reveal` (đọc `data-settings`, gỡ `elementor-invisible`, thêm `animated <tên>`, theo `_tablet`/`_mobile`). Header dính: `kit/ScrollClass`. Nền trình chiếu: dò thư viện và dùng adapter đã đăng ký.
 - Widget và JS thường gặp:
   - carousel dùng swiper: cần class `swiper-initialized`;
   - tab (`elementor-tab-title`/`elementor-tab-content`, `e-n-tabs`): gắn `elementor-active`;
   - accordion, toggle, counter (`data-to-value`), countdown (`data-date`), video lightbox, popup Pro.
 - Breakpoint mặc định: mobile ≤ 767px, tablet ≤ 1024px. CSS trang đã có `@media` sẵn, đừng tự viết.
-- Theme bán sẵn (ThemeForest, wpthemego, parkofideas…) hay có widget riêng (`sw-*`, `bwp-*`, `jws-*`, `ideapark-*`) chạy bằng Owl hoặc Slick → `kit/Carousel`. Thông số: `data-*` của widget (`data-slides_to_show`, `_tablet`, `_mobile`, `data-autoplay`, `data-animation`, `data-animation-timeout`…) + cấu hình `owlCarousel({…})`/`slick({…})` trong JS của theme (thường là một file gộp `uploads/<theme>/min*.js`).
+- Theme bán sẵn (ThemeForest, wpthemego, parkofideas…) hay có widget riêng (`sw-*`, `bwp-*`, `jws-*`, `ideapark-*`) chạy bằng Owl hoặc Slick → unsupported trong v3. Thông số: `data-*` của widget (`data-slides_to_show`, `_tablet`, `_mobile`, `data-autoplay`, `data-animation`, `data-animation-timeout`…) + cấu hình `owlCarousel({…})`/`slick({…})` trong JS của theme (thường là một file gộp `uploads/<theme>/min*.js`).
 
 ## WPBakery (Visual Composer) / Divi / Avada / Beaver
 
@@ -74,12 +76,13 @@ Phần chung cho mọi loại đã nằm trong SKILL.md. Mục dưới đây ch�
 - Dựng lại bằng HTML/CSS:
   - ảnh nền `background-size: cover`;
   - lớp chữ `position: absolute` theo %;
-  - chuyển slide bằng component slider của theme (`reference/jsx.md` › Slider).
+  - ghi Revolution là unsupported và dừng để thống nhất adapter hoặc phạm vi.
 - Ảnh, chữ và link từng slide là repeater ACF.
 - Đây là chỗ được phép viết CSS mới (trong `styles.css`) vì không có CSS gốc dùng được. So bằng `compare` như mọi khối khác.
 
 ## Bản HTTrack
 
+- Giới hạn HTML theo đường dẫn của demo vì nhiều website đặt nhiều mẫu trên cùng hostname. Thêm các đường dẫn CSS, JS, ảnh và font quan sát được. Xem `hts-cache/new.txt` để xác nhận các trang bắt buộc đã tải và các URL HTML còn trong đúng demo.
 - `httrack-map.mjs` → `map.json` (file ↔ URL gốc, file thiếu). HTTrack đổi tên file có query (`style.css?ver=6.1` → `style6a3f.css`).
 - Thường thiếu: CSS Google Fonts, chunk JS của Elementor (`chunks/*.min.js`), file do JS gọi. Site gốc còn sống → chụp site gốc làm chuẩn, chỉ dùng HTTrack để lấy file.
 - Phục vụ bằng `serve.mjs` (không `file://`).
@@ -87,7 +90,7 @@ Phần chung cho mọi loại đã nằm trong SKILL.md. Mục dưới đây ch�
 ## HTML tĩnh (template mua ở ThemeForest, bản tải về)
 
 - Có sẵn HTML thật: vẫn chụp bằng `serve.mjs` + `snapshot.mjs` để lấy DOM sau JS và CSS đúng thứ tự.
-- Bootstrap, slick, owl, swiper, AOS, WOW, isotope, magnific-popup: không chép JS, dùng kit (`reference/kit.md`). Kit gắn đúng class sau khởi tạo (`owl-loaded`, `slick-initialized`, `aos-animate`).
+- Bootstrap, slick, owl, swiper, AOS, WOW, isotope, magnific-popup: đối chiếu từng thư viện với adapter trong kit (`references/kit.md`). Kit gắn đúng class sau khởi tạo (`owl-loaded`, `slick-initialized`, `aos-animate`).
 
 ## React / Next.js / Vue / Nuxt / Astro / Svelte
 

@@ -27,6 +27,7 @@ if (!ws.length) die("hai bản không có độ rộng chung; chụp cả hai b�
 const b = await browser();
 const page = await b.newPage();
 const rows = [], problems = [];
+for (const w of Object.keys(A.widths)) if (!B.widths[w]) problems.push(`thiếu độ rộng ${w}px ở bản theme`);
 
 for (const w of ws) {
   const img = (d) => `data:image/png;base64,${fs.readFileSync(path.join(d, `shot-${w}.png`)).toString("base64")}`;
@@ -64,8 +65,9 @@ for (const w of ws) {
     if (box.length || st.length) el.push(`\`${sel}\`${box.length ? ` hộp lệch (${box.join(", ")})` : ""}${st.length ? `\n    - ${st.slice(0, 8).join("\n    - ")}` : ""}`);
   }
   const hd = B.widths[w].height - A.widths[w].height;
-  const ok = r.pct <= maxDiff && !B.widths[w].overflowX;
-  if (!ok) problems.push(`${w}px: ${r.pct.toFixed(2)}% khác${B.widths[w].overflowX ? ", có thanh cuộn ngang" : ""}`);
+  const comparable = r.H >= Math.min(r.ha, r.hb);
+  const ok = r.pct <= maxDiff && !B.widths[w].overflowX && Math.abs(hd) <= tol && comparable;
+  if (!ok) problems.push(`${w}px: ${r.pct.toFixed(2)}% khác${B.widths[w].overflowX ? ", có thanh cuộn ngang" : ""}${Math.abs(hd) > tol ? `, chiều cao lệch ${hd}px` : ""}${!comparable ? ", ảnh vượt phạm vi đo 30000px" : ""}`);
   rows.push({ w, pct: r.pct, heightA: A.widths[w].height, heightB: B.widths[w].height, heightDiff: hd, overflowX: B.widths[w].overflowX, bands: r.bands, elements: el, ok });
 }
 await b.close();

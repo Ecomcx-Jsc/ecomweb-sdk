@@ -94,7 +94,7 @@ export async function freezeCarousels(page) {
     try { if ($?.fn?.owlCarousel) $(".owl-carousel").each(function () { $(this).trigger("stop.owl.autoplay").trigger("to.owl.carousel", [0, 0]); }); } catch {}
     try { if ($?.fn?.slick) $(".slick-initialized").each(function () { $(this).slick("slickPause"); $(this).slick("slickGoTo", 0, true); }); } catch {}
     try { if ($?.fn?.flexslider) $(".flexslider").each(function () { const f = $(this).data("flexslider"); f?.pause(); f?.flexAnimate(0, true); }); } catch {}
-    document.querySelectorAll(".swiper, .swiper-container").forEach((el) => { const sw = el.swiper; try { sw?.autoplay?.stop(); sw?.slideTo(sw.params?.loop ? sw.loopedSlides ?? 0 : 0, 0); } catch {} });
+    document.querySelectorAll(".swiper, .swiper-container").forEach((el) => { const sw = el.swiper; try { sw?.autoplay?.stop(); if (sw?.params?.loop && sw.slideToLoop) sw.slideToLoop(0, 0, false); else sw?.slideTo(0, 0, false); } catch {} });
     window.dispatchEvent(new Event("ecx:freeze"));
   });
   await page.waitForTimeout(700);

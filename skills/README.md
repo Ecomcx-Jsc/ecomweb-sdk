@@ -1,37 +1,34 @@
 # Skill cho agent
 
-Mỗi thư mục là một skill: `SKILL.md` là hướng dẫn chính, `reference/` là tài liệu đọc khi cần, `scripts/` là công cụ chạy được.
+[ecomweb-theme-port v3](ecomweb-theme-port/SKILL.md) chuyển website thành theme Ecomweb theo bốn bước inspect, confirm, port và verify. Ví dụ **chuyển https://demo.example thành theme my-shop**. Người dùng chọn plugin và kiểu trang chủ ở bước confirm. Kết quả cuối lấy từ script verify.
 
-| Skill | Dùng khi |
+## Cài bằng symlink
+
+Chạy từ thư mục gốc repo SDK. Repo giữ bản nguồn của skill cho cả hai agent. Nếu đã có thư mục cài riêng, chuyển bản cũ ra ngoài thư mục tra cứu skill trước khi tạo symlink.
+
+```sh
+skill_dir="$(pwd -P)/skills/ecomweb-theme-port"
+
+mkdir -p ~/.claude/skills ~/.hermes/skills/software-development
+ln -s "$skill_dir" ~/.claude/skills/ecomweb-theme-port
+ln -s "$skill_dir" ~/.hermes/skills/software-development/ecomweb-theme-port
+
+cd "$skill_dir/scripts"
+npm ci
+npm run setup
+npm test
+```
+
+Claude Code cũng có thể dùng symlink ở `<dự án>/.claude/skills/ecomweb-theme-port` nếu chỉ muốn bật cho một dự án. Kiểm tra skill được nạp sau khi mở phiên mới. Với Hermes phiên bản bỏ qua symlink thư mục, thêm đường dẫn `<repo>/skills` vào `skills.external_dirs` trong cấu hình Hermes để đọc cùng bản nguồn. Cần Node.js 20 trở lên. [Cấu hình thư mục skill ngoài của Hermes](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills#external-skill-directories).
+
+## Cấu trúc
+
+| Đường dẫn | Nội dung |
 |---|---|
-| [ecomweb-theme-port](ecomweb-theme-port/SKILL.md) | Chuyển một website (WordPress, HTML, HTTrack, React/Next, Shopify, Webflow…) thành theme Ecomweb giống bản gốc cả hình lẫn chuyển động; đề xuất plugin trên Store và hỏi trước khi cài hoặc viết plugin mới. Có chế độ sửa theme đã chuyển còn lệch. |
+| `SKILL.md` | Luồng công việc và lệnh qua từng bước |
+| `references/` | CMS, plugin, HTML→JSX, nguồn, adapter và cách chẩn đoán độ lệch |
+| `kit/` | Adapter Swiper, khung vòng đời và component hiệu ứng |
+| `scripts/` | Inspect, brief, confirm, verify, thao tác ảnh/CSS/JSX và phép đo |
+| `scripts/fixtures/` | Ca hồi quy tối giản của verify |
 
-## Cài cho agent
-
-- **Claude Code:** chép (hoặc symlink) thư mục skill vào `~/.claude/skills/` (mọi dự án) hoặc `<dự án>/.claude/skills/` (một dự án).
-  ```bash
-  ln -s "$(pwd)/ecomweb-theme-port" ~/.claude/skills/ecomweb-theme-port
-  ```
-- **Hermes Agent:** chép vào `~/.hermes/skills/software-development/` (Hermes đọc `SKILL.md` + frontmatter `metadata.hermes`):
-  ```bash
-  rsync -a --delete --exclude node_modules ecomweb-theme-port/ ~/.hermes/skills/software-development/ecomweb-theme-port/
-  ```
-  Chạy lại lệnh này mỗi khi skill trong repo được cập nhật.
-- **Agent khác (Cursor, Codex, DeepSeek, Gemini CLI…):** thêm vào `AGENTS.md` (hoặc file luật của agent) của dự án:
-  ```
-  Khi được yêu cầu chuyển/clone một website thành theme Ecomweb: đọc và làm theo <đường dẫn>/ecomweb-theme-port/SKILL.md từ đầu tới cuối.
-  ```
-- Lần đầu: `cd ecomweb-theme-port/scripts && npm install && npm run setup && npm test` (4 dòng ĐẠT). Cần Node 20+.
-
-Người dùng chỉ cần một câu, ví dụ:
-- `chuyển https://demo.site.com thành theme "my-shop"`
-- `làm lại theme ~/themes/my-shop cho giống https://demo.site.com`
-
-## Thành phần
-
-| Thư mục | Nội dung |
-|---|---|
-| `SKILL.md` | Quy trình 12 pha, 2 cửa dừng (hỏi plugin; so hình + chuyển động phải ĐẠT), luật LUÔN/KHÔNG, bảng lỗi hay gặp, chế độ sửa |
-| `reference/` | `cms.md` (CMS, body class, SDK, ACF, bán hàng), `kit.md`, `sources.md` (theo loại nguồn), `jsx.md`, `plugins.md` (hỏi người dùng, mẫu đặc tả plugin) |
-| `kit/` | Component chép vào theme: `Carousel` (Owl/Slick, đã so khớp với Owl 2.3.4 thật), `RunningLine`, `Reveal`, `ScrollClass`, `Toggle`, `CountUp` |
-| `scripts/` | `snapshot`, `motion`, `html2jsx`, `css-port`, `features` (+ `feature-map.json`), `audit`, `compare`, `httrack-map`, `serve`, kèm test |
+Mỗi theme lưu manifest, brief, lựa chọn plugin, tiến độ và báo cáo trong `port/`. Chạy các test công cụ không cần Chromium bằng `npm run test:static` trong `scripts/`. Kiểm tĩnh một theme cũ bằng `node skills/ecomweb-theme-port/scripts/verify.mjs <theme>`. Báo cáo mặc định là `<theme>/port/verify.json`. Dùng `--out <report.json>` khi cần đổi đường dẫn. Thêm `--cms <url> --site <url>` để đo trên CMS thử. Cách chuẩn bị token, locale và dữ liệu mẫu nằm trong SKILL.md.

@@ -1,0 +1,5 @@
+{
+  "swiper": { "component": "SwiperAdapter", "package": "swiper", "version": "11.2.10" },
+  "owl": { "component": "OwlCarousel", "kit": "Carousel.tsx" },
+  "slick": { "component": "SlickCarousel", "kit": "Carousel.tsx" }
+}

@@ -14,43 +14,35 @@ Theo thứ tự ưu tiên:
 
 Option trong JS gốc thường phụ thuộc class trên phần tử, ví dụ `nav: !$this.hasClass('h-carousel--nav-hide')`, `autoplay: $this.hasClass('h-carousel--autoplay')`. Đọc class của chính phần tử đó để ra giá trị.
 
-## Carousel.tsx — Owl Carousel 2 / Slick
+## SwiperAdapter.tsx
+
+Dùng `npm install --save-exact swiper@11.2.10` trong theme. [Bản phát hành Swiper](https://github.com/nolimits4web/swiper/releases/tag/v11.2.10). Chép bốn file
+`SwiperAdapter.tsx`, `swiper-runtime.mjs`, `swiper-runtime.d.mts` và `behavior-runtime.mjs`.
+Giữ các class và cây thẻ nguồn, gồm wrapper/slide/nút điều khiển. Bỏ class trạng thái,
+style transform và slide nhân bản do phiên runtime nguồn đã tạo. Giữ CSS đúng từ nguồn.
 
 ```tsx
-import { OwlCarousel, SlickCarousel } from "../kit/Carousel";
-
-// html2jsx đã gỡ khung owl và để dấu {/* KIT: … */} trước <div className="c-ip-slider__list …">
-<OwlCarousel as="div" className="c-ip-slider__list c-ip-slider__list--full js-slider-carousel h-carousel h-carousel--big-dots h-carousel--inner h-carousel--hover c-ip-slider__list--dots h-carousel--dot-animated"
-  items={1} loop autoplay autoplayTimeout={5000} animateIn="owl-fade-scale-in" animateOut="owl-fade-scale-out" dotsData nav={false}
-  navText={['<i class="ip-right_big h-carousel__prev"></i>', '<i class="ip-right_big h-carousel__next"></i>']}>
-  {slides.map((s) => <div key={s.key} className="c-ip-slider__item c-ip-slider__item--full" data-dot={s.dotHtml}>…markup gốc của slide…</div>)}
-</OwlCarousel>
-
-<OwlCarousel as="div" className="c-product-grid__list …" items={4} margin={30} nav dots={false}
-  responsive={{ 0: { items: 1 }, 768: { items: 2 }, 1190: { items: 4 } }}>
-  {products.map((p) => <ProductCard key={p.id} product={p} />)}
-</OwlCarousel>
-
-<SlickCarousel as="div" className="team-slider" items={4} loop nav autoplay autoplayTimeout={3000}
-  responsive={{ 0: { items: 1 }, 768: { items: 3 }, 1025: { items: 4 } }}>…</SlickCarousel>
+<section className="swiper hero" data-port-block="home-hero">
+  <div className="swiper-wrapper">{slides.map((slide) =>
+    <div className="swiper-slide" key={slide.id}>{slide.title}</div>)}</div>
+</section>
+<SwiperAdapter selector='[data-port-block~="home-hero"]'
+  options={{ loop: true, speed: 450, autoplay: { delay: 3200 }, slidesPerView: 1 }} />
 ```
 
-| Prop | Owl | Slick | Ghi chú |
-|---|---|---|---|
-| `items` | `items` | `slidesToShow` | |
-| `margin` | `margin` | (CSS) | px |
-| `loop` | `loop` | `infinite` | tạo slide nhân bản đúng số lượng như thư viện |
-| `nav` / `dots` | `nav` / `dots` | `arrows` (=`nav`) / `dots` | |
-| `autoplay`, `autoplayTimeout`, `autoplayHoverPause` | như tên | `autoplay`, `autoplaySpeed`, `pauseOnHover` | |
-| `speed` | `smartSpeed` | `speed` | ms trượt |
-| `slideBy` | `slideBy` | `slidesToScroll` | |
-| `animateIn` / `animateOut` | như tên | — | chỉ khi items = 1: slide gắn `animated owl-animated-in <animateIn>` |
-| `fade` | — | `fade` | |
-| `autoWidth`, `center`, `startPosition`, `dotsData`, `navText` | như tên | `centerMode` = `center` | `dotsData`: chấm lấy HTML từ `data-dot` của slide |
-| `responsive` | `{0:{…},768:{…}}` | đổi `[{breakpoint:767,settings}]` sang `{0:{…mobile},768:{…}}` | theo độ rộng cửa sổ |
+Dùng đúng options trong manifest, gồm hiệu ứng, speed, loop, autoplay, breakpoints,
+selector pagination/navigation và class cấu hình. Kiểm `motion-1440.json` và
+`motion-390.json` nếu cấu hình nguồn thiếu. Khi chuyển trang, adapter hủy instance và gỡ listener.
+`ecx:freeze` dừng autoplay, đưa về slide đầu trong lúc chụp ảnh.
 
-Kit tự dừng về slide đầu khi `snapshot.mjs` phát `ecx:freeze` (ảnh chụp ổn định). Swiper: dùng gói npm `swiper` (ghi phiên bản cụ thể) trên markup gốc trong `useEffect`; CSS swiper gốc đã có trong `source.css`.
-Flexslider/Splide/Glide/Flickity: chưa có trong kit → component riêng sinh đúng class của thư viện (xem `motion.json › blocks` để biết class nào được gắn), ghi vào báo cáo.
+Chỉ adapter đăng ký trong `scripts/adapters.json` qua được verify. `behavior-runtime.mjs`
+là hợp đồng chung của adapter với `freeze()` và `destroy()`. Splide, Glide, Flickity
+và slider độc quyền hiện là `unsupported`.
+
+## Carousel.tsx cho Owl và Slick
+
+Chép `Carousel.tsx` vào `components/kit/`. Dùng named export `OwlCarousel` hoặc `SlickCarousel` theo BRIEF. Khi `html2jsx` đã bóc các khung do thư viện sinh, truyền slide gốc làm children, củng cố cấu hình theo options trong manifest và số đo nguồn. Ví dụ Owl dùng `<OwlCarousel items={1} loop autoplay autoplayTimeout={4200} speed={250}>…</OwlCarousel>` khi số đo và options nguồn khớp các giá trị đó. Carousel của kit chỉ dùng React.
+
 
 ## RunningLine.tsx — dải chữ chạy
 

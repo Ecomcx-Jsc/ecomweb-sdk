@@ -7,6 +7,7 @@ node $SKILL/scripts/html2jsx.mjs port/orig/home/dom-1920.html --select "<phần 
 ```
 - `--all`: mọi phần tử khớp (vd mọi `.elementor-section` của trang). Không có `--all` thì lấy phần tử đầu tiên.
 - Ảnh (`src`, `srcset` của `<source>`, `poster`, `url()` trong style) tải về `assets/media/`, dùng qua `M.mN` của `<Tên>.media.ts`.
+- `--name` đặt tên component. File `.media.ts` và đường import theo tên file TSX trong `--out`.
 - Thuộc tính lạ (`valign`, `bgcolor`…) giữ trong `{...{ "valign": "top" }}`.
 - Carousel Owl/Slick: khung thư viện bị gỡ, có dấu `{/* KIT: … */}` (xem `kit.md`).
 
@@ -52,4 +53,4 @@ Sau:
 
 ## Hành vi JS
 
-Làm bằng kit (`reference/kit.md`). Chỉ viết component riêng cho thứ kit không có, theo quy tắc cuối `kit.md`.
+Dùng adapter đã đăng ký trong `scripts/adapters.json` và giữ markup gốc. Dừng nếu thư viện nguồn chưa có adapter.
