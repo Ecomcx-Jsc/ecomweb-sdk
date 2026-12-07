@@ -1,6 +1,6 @@
 {
   "name": "@ecomcx/create-ecomweb",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "description": "CLI tạo, kiểm tra, đóng gói và triển khai theme/plugin cho Ecomweb",
   "type": "module",
   "bin": {
@@ -14,7 +14,7 @@
   ],
   "dependencies": {
     "@ecomcx/ecomweb-admin-sdk": "file:../admin-sdk",
-    "@ecomcx/ecomweb-content": "^1.30.0",
+    "@ecomcx/ecomweb-content": "^1.32.0",
     "adm-zip": "0.6.1",
     "esbuild": "0.25.12",
     "intl-messageformat": "12.1.3"
