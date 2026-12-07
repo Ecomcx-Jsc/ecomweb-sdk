@@ -72,3 +72,9 @@ npm run release       # build dist-release/ + cài thử vào dự án trống
 Gói mới chưa có trên npm thì publish tay lần đầu: `npm login`, `node scripts/release.mjs`, `node scripts/npm-publish.mjs`
 (npm in đường link duyệt bằng passkey), rồi trên npmjs.com mỗi gói: Settings › Trusted Publisher › GitHub Actions,
 repo `Ecomcx-Jsc/ecomweb-sdk`, workflow `publish.yml`.
+
+## Mới ở 2.15
+
+- `registerMetaBox({ frameless: true })`: plugin tự vẽ hộp, core không bọc khung (CMS ≥ 1.48).
+- Sự kiện `ecomweb:save-failed` (window) khi lưu bài thất bại, kèm `detail.message`.
+- Tổng quan hệ sinh thái: core/ecomweb/docs/ecosystem.md.

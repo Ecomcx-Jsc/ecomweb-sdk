@@ -50,3 +50,7 @@ Template gặp lỗi không bắt thì Next hiện trang lỗi (`error.tsx`), kh
 - `@since x.y.z` = phiên bản SDK có tên đó.
 
 Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md).
+
+## Mới ở 2.15
+
+`RichText` render mark `textStyle` có cỡ chữ (`size`) và `transform` (uppercase/lowercase/capitalize).
