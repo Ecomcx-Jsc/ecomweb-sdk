@@ -113,6 +113,8 @@ export interface MetaBox {
    *  như edit_form_after_title; CMS cũ hơn bỏ qua hộp này). */
   context?: "main" | "side" | "after_title";
   priority?: number;
+  /** CMS ≥ 1.48: không bọc khung + tiêu đề của CMS — component tự vẽ các hộp thu gọn của mình (vd mỗi nhóm trường một hộp). CMS cũ vẫn bọc khung. */
+  frameless?: boolean;
   component: ComponentType<MetaBoxProps>;
 }
 

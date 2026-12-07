@@ -1004,3 +1004,11 @@ test("video có width/height (không nhảy layout) và poster", async () => {
   const out = await html({ type: "doc", content: [{ type: "video", attrs: { src: "/u/v.mp4", poster: "/u/v-poster-ab12cd.webp", width: 1920, height: 1080 } }] });
   assert.match(out, /<video[^>]*poster="\/u\/v-poster-ab12cd.webp"[^>]*width="1920" height="1080"/, out);
 });
+
+test("textStyle: màu, cỡ chữ và kiểu chữ thành style của <span>; giá trị lạ bị bỏ", async () => {
+  const p = (attrs: Record<string, unknown>) => html({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Xin", marks: [{ type: "textStyle", attrs }] }] }] });
+  const ok = await p({ color: "#f26251", size: "large", transform: "uppercase" });
+  assert.ok(ok.includes('<span style="color:#f26251;font-size:1.25em;text-transform:uppercase">Xin</span>'), ok);
+  const bad = await p({ size: "100px", transform: "url(x)" });
+  assert.ok(!bad.includes("<span") && !bad.includes("100px") && !bad.includes("url("), bad);
+});

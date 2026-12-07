@@ -1,7 +1,7 @@
 import { Fragment, cloneElement, createElement, isValidElement, type ComponentType, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { ICON_LIBRARY } from "@ecomcx/ecomweb-content/icon-library";
 import { iconSvg } from "./icon-svg";
-import { sizedImage, lottieConfig, BINDING_URL_ATTRS, CORE_BINDABLE, registerIconLibrary, tableClass, blockBgVideo, typedConfig, coverVideo, scheduleVisible, normalizeStyle, imageFx, countdownRules, testimonialsConfig, testimonialsVars, popupClass, popupConfig, popupPlayStyle, popupVars, carouselConfig, DYNAMIC_NODES, countdownTarget, nodeText, buttonIcon, widgetMarkup, tabsClass, formSizeClass, type WidgetEl, widthClass, blockCitation, blockShell, buttonWrapShell, coverParts, linkRel, colorCss, embedCustom, embedInfo, motionClasses, normalizeContent, safeUrl, spacingValue, styleClass, styleCss, controlsCss, CORE_CONTROLS, type BlockControls, type BlockStyle, type Block, type BlockDefinition, type ContentDoc, type RichNode } from "@ecomcx/ecomweb-content";
+import { sizedImage, lottieConfig, BINDING_URL_ATTRS, CORE_BINDABLE, registerIconLibrary, tableClass, blockBgVideo, typedConfig, coverVideo, scheduleVisible, normalizeStyle, imageFx, countdownRules, testimonialsConfig, testimonialsVars, popupClass, popupConfig, popupPlayStyle, popupVars, carouselConfig, DYNAMIC_NODES, TEXT_SIZES, countdownTarget, nodeText, buttonIcon, widgetMarkup, tabsClass, formSizeClass, type WidgetEl, widthClass, blockCitation, blockShell, buttonWrapShell, coverParts, linkRel, colorCss, embedCustom, embedInfo, motionClasses, normalizeContent, safeUrl, spacingValue, styleClass, styleCss, controlsCss, CORE_CONTROLS, type BlockControls, type BlockStyle, type Block, type BlockDefinition, type ContentDoc, type RichNode } from "@ecomcx/ecomweb-content";
 import type { BlockProps, Post, ResolveResult, ShortcodeProps, Site, BlockAsset } from "./types";
 import { cx } from "./utils";
 import { SOCIAL_ICONS } from "./social-icons";
@@ -177,7 +177,14 @@ function renderMarks(text: ReactNode, marks: Node["marks"], key: string, ctx?: R
       case "subscript": out = <sub key={k}>{out}</sub>; break;
       case "superscript": out = <sup key={k}>{out}</sup>; break;
       case "highlight": out = <mark key={k} style={m.attrs?.color ? { background: m.attrs.color } : undefined}>{out}</mark>; break;
-      case "textStyle": out = m.attrs?.color ? <span key={k} style={{ color: m.attrs.color }}>{out}</span> : out; break;
+      case "textStyle": {
+        // Màu, cỡ chữ (tên → cỡ tương đối), kiểu chữ: chỉ nhận giá trị trong danh sách, giá trị lạ bị bỏ
+        const size = m.attrs?.size && Object.hasOwn(TEXT_SIZES, m.attrs.size) ? TEXT_SIZES[m.attrs.size as keyof typeof TEXT_SIZES] : undefined;
+        const transform = ["uppercase", "lowercase", "capitalize"].includes(m.attrs?.transform) ? m.attrs?.transform : undefined;
+        const style = { ...(m.attrs?.color ? { color: m.attrs.color } : {}), ...(size ? { fontSize: size } : {}), ...(transform ? { textTransform: transform } : {}) };
+        out = Object.keys(style).length ? <span key={k} style={style}>{out}</span> : out;
+        break;
+      }
       case "link": {
         const target = m.attrs?.target;
         const href = safeUrl(m.attrs?.href);
