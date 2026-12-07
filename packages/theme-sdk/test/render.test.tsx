@@ -146,7 +146,7 @@ test("khối defineBlock: website nâng phiên bản + ép kiểu trước khi �
   assert.deepEqual(seen[0], { size: 3, tone: "danger", _v: 2 });
 });
 
-test("khối bố cục: màu lạ / URL độc bị bỏ, nhúng lạ thành liên kết, nút mở tab mới có noopener", async () => {
+test("khối bố cục: màu lạ / URL độc bị bỏ, nhúng lạ vào iframe có sandbox, nút mở tab mới có noopener", async () => {
   const out = await html({ type: "doc", content: [
     { type: "group", attrs: { background: "red;background:url(https://evil.vn/x)", textColor: "#333" }, content: [{ type: "paragraph", content: [{ type: "text", text: "g" }] }] },
     { type: "button", attrs: { text: "Đi", href: "javascript:alert(1)", target: "_blank" } },
@@ -156,7 +156,7 @@ test("khối bố cục: màu lạ / URL độc bị bỏ, nhúng lạ thành li
   assert.ok(!out.includes("evil.vn") && out.includes("color:#333"), out);
   assert.ok(out.includes('href="#"') && out.includes('rel="noopener noreferrer"'), out);
   assert.equal((out.match(/cms-button"|cms-button /g) ?? []).length, 1, "nút không có chữ không hiện");
-  assert.ok(out.includes('<a href="https://evil.example/embed/1"') && !out.includes('src="https://evil.example'), out);
+  assert.ok(out.includes('src="https://evil.example/embed/1"') && out.includes('sandbox="'), out);
   assert.ok(out.includes('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"'), out);
 });
 
