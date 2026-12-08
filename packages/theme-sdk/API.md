@@ -597,6 +597,30 @@ Plugin có đang bật không.
 hasPlugin(slug: string, site?: Site): Promise<boolean>
 ```
 
+#### `Carousel`
+
+Slider cho theme tự viết: mỗi phần tử con là một slide. Chuyển bằng nút, chấm, vuốt, bàn phím; tự chạy tuỳ chọn (dừng khi rê chuột, tắt khi người xem chọn giảm chuyển động); slide không thấy bị `inert`. Không có con → không ra gì.
+
+```ts
+Carousel({ children, perView, perViewTablet, perViewMobile, gap, arrows, dots, autoplay, interval, loop, effect, label }: CarouselProps): JSX.Element | null
+```
+
+#### `Embed`
+
+Nhúng video / nội dung từ link YouTube, Vimeo… (cùng danh sách nhà cung cấp với khối Video của Trình dựng). Chỉ ra khung giữ tỉ lệ + `<iframe>` lười tải; link lạ → null.
+
+```ts
+Embed({ url, title, className, style }: { url: unknown; title?: string; className?: string; style?: CSSProperties }): JSX.Element | null
+```
+
+#### `Icon`
+
+Icon theo tên (bảng có sẵn, thư viện đã đăng ký, hoặc `svg:…`). Chỉ ra thẻ `<svg>` theo màu chữ; kích thước và màu do CSS của theme. Hàm thuần tương ứng: `iconSvg(name, { size, stroke, className, label })`.
+
+```ts
+Icon({ name, size, stroke, className, label }): JSX.Element
+```
+
 #### `bgImageCss`
 
 CSS ảnh nền responsive cho một bộ chọn: mốc `@media` sinh từ các cỡ thực của ảnh (không nhắc tên cỡ nào) nên thêm / bớt cỡ trong thư viện media thì mốc tự đổi theo; ảnh gốc luôn là cỡ lớn nhất nên không bao giờ trống. Giá trị field ACF dạng media đưa thẳng vào được. Component tương ứng: `<BgImg media size className>`. `<Img priority>` còn preload ảnh trong `<head>` (ảnh đầu trang LCP).
