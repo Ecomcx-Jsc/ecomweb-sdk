@@ -6,6 +6,22 @@ Sinh tự động từ mã nguồn (`node scripts/api-docs.mjs`), không sửa t
 
 ### Component
 
+#### `BgImg`
+
+Khối có ảnh nền responsive (xem bgImageCss). Chỉ chọn file ảnh theo màn hình; cách phủ, vị trí, kích thước do CSS của theme quyết định.
+
+```ts
+BgImg({ media, size, className, style, children }: BgImgProps): JSX.Element
+```
+
+#### `Carousel`
+
+Slider cho theme tự viết: mỗi phần tử con là một slide. Chuyển slide bằng nút, chấm, vuốt, bàn phím; tự chạy tuỳ chọn (dừng khi rê chuột, tắt khi người xem chọn giảm chuyển động); slide không thấy bị `inert`. Kiểu mũi tên / chấm / khung do CSS của theme.
+
+```ts
+Carousel({ children, perView, perViewTablet, perViewMobile, label, ...opts }: CarouselProps): JSX.Element | null
+```
+
 #### `ChangePasswordForm`
 
 Đổi mật khẩu của thành viên đang đăng nhập (core ≥ 1.20.0); các thiết bị khác bị đăng xuất.
@@ -62,6 +78,14 @@ Vùng của theme: header, footer (vùng chuẩn của core — nên luôn bọc
 EditableRegion({ name, data, className, children }: { name: string; data?: ResolveResult; className?: string; children?: ReactNode; }): Promise<JSX.Element>
 ```
 
+#### `Embed`
+
+Nhúng video / nội dung từ link YouTube, Vimeo… (danh sách nhà cung cấp của CMS). Link lạ → null (theme tự quyết hiện gì). Chỉ ra khung giữ tỉ lệ (`aspect-ratio`) + `<iframe>` lười tải; giao diện còn lại do CSS của theme.
+
+```ts
+Embed({ url, title, className, style }: { url: unknown; title?: string; className?: string; style?: CSSProperties; }): JSX.Element | null
+```
+
 #### `FeaturedImage`
 
 `label`: tên của link khi ảnh chưa có alt (thường là tiêu đề bài) — không có thì trình đọc màn hình chỉ đọc "liên kết".
@@ -70,12 +94,36 @@ EditableRegion({ name, data, className, children }: { name: string; data?: Resol
 FeaturedImage({ media, size, className, link, label, sizes, priority }: { media?: Media | null; size?: string; className?: string; link?: string; label?: string; sizes?: string; priority?: boolean; }): JSX.Element | null
 ```
 
+#### `FieldBgImg`
+
+`<BgImg>` nhận thẳng giá trị trường. Không có id thì dùng một `background-image` từ `url`.
+
+```ts
+FieldBgImg({ value, size, className, style, children }: { value: unknown; size?: string; className?: string; style?: CSSProperties; children?: ReactNode; }): Promise<JSX.Element>
+```
+
+#### `FieldImg`
+
+`<Img>` nhận thẳng giá trị trường (xem {@link mediaId}). Không có id (URL ngoài) thì vẫn hiện ảnh bằng `<img>` thường nếu có `url`. Server Component: dùng trong template / component server, không dùng trong "use client".
+
+```ts
+FieldImg({ value, ...props }: { value: unknown; } & Omit<ImgProps, "media">): Promise<JSX.Element | null>
+```
+
 #### `ForgotPasswordForm`
 
 Gửi email đặt lại mật khẩu (liên kết trỏ về /reset-password của website).
 
 ```ts
 ForgotPasswordForm({ labels, paths, fields }: { labels?: Partial<AuthLabels>; paths?: Partial<AuthPaths>; fields?: ReactNode; }): JSX.Element
+```
+
+#### `Icon`
+
+Icon theo tên (bảng icon có sẵn, thư viện icon đã đăng ký, hoặc SVG riêng `svg:…`). Không có icon → null. Chỉ ra thẻ `<svg>` (màu theo chữ xung quanh); kích thước / màu / vị trí do CSS của theme.
+
+```ts
+Icon({ name, size, stroke, className, label }: { name: unknown; size?: number; stroke?: number; className?: string; label?: string; }): JSX.Element
 ```
 
 #### `Img`
@@ -249,6 +297,14 @@ Chạy filter của các plugin/theme đang bật theo thứ tự, bỏ qua filt
 ```ts
 applyFilters<K extends keyof FilterMap>(name: K, value: Parameters<NonNullable<FilterMap[K]>>[0], ctx?: Parameters<NonNullable<FilterMap[K]>>[1], site?: Site): Promise<Parameters<NonNullable<FilterMap[K]>>[0]>
 applyFilters<T = any>(name: string, value: T, ctx?: any, site?: Site): Promise<T>
+```
+
+#### `bgImageCss`
+
+CSS ảnh nền responsive cho một bộ chọn: mốc
+
+```ts
+bgImageCss(media: Media | null | undefined, selector: string, size?: string): string
 ```
 
 #### `buildDocumentMetadata`
@@ -549,46 +605,6 @@ Widget trong một khu vực (`theme.json › widgetAreas`), theo thứ tự. V�
 getWidgets(area: string, locale?: string): Promise<WidgetInstance[]>
 ```
 
-#### `FieldImg`
-
-`<Img>` nhận thẳng giá trị trường ảnh của bất kỳ nguồn nào (ACF, plugin, Customizer): `{ id, url }`, số id hoặc `Media`. SDK tự tra các cỡ thật của ảnh theo id nên đổi ảnh trong trường hoặc thêm cỡ mới thì lần render sau tự đúng. Chỉ có URL (ảnh ngoài) thì hiện `<img>` thường. Server Component.
-
-```ts
-FieldImg({ value, ...ImgProps }: { value: unknown } & Omit<ImgProps, "media">): Promise<JSX.Element | null>
-```
-
-#### `FieldBgImg`
-
-`<BgImg>` nhận thẳng giá trị trường ảnh (xem `FieldImg`). Không có id thì dùng một `background-image` từ `url`.
-
-```ts
-FieldBgImg({ value, size, className, style, children }): Promise<JSX.Element>
-```
-
-#### `mediaId`
-
-Giá trị trường → id media (số, `"123"`, `{ id }`) hoặc null (chỉ có URL / giá trị rác).
-
-```ts
-mediaId(value: unknown): number | null
-```
-
-#### `resolveMedia`
-
-Giá trị trường → `Media` đầy đủ các cỡ (hoặc null). `Media` sẵn có thì trả luôn, không gọi API.
-
-```ts
-resolveMedia(value: unknown): Promise<Media | null>
-```
-
-#### `resolveMediaList`
-
-Nhiều giá trị (gallery, repeater) trong một lần gọi API, đúng thứ tự đưa vào; giá trị không phân giải được → null.
-
-```ts
-resolveMediaList(values: readonly unknown[]): Promise<Array<Media | null>>
-```
-
 #### `hasPlugin`
 
 Plugin có đang bật không.
@@ -597,36 +613,12 @@ Plugin có đang bật không.
 hasPlugin(slug: string, site?: Site): Promise<boolean>
 ```
 
-#### `Carousel`
+#### `iconSvg`
 
-Slider cho theme tự viết: mỗi phần tử con là một slide. Chuyển bằng nút, chấm, vuốt, bàn phím; tự chạy tuỳ chọn (dừng khi rê chuột, tắt khi người xem chọn giảm chuyển động); slide không thấy bị `inert`. Không có con → không ra gì.
-
-```ts
-Carousel({ children, perView, perViewTablet, perViewMobile, gap, arrows, dots, autoplay, interval, loop, effect, label }: CarouselProps): JSX.Element | null
-```
-
-#### `Embed`
-
-Nhúng video / nội dung từ link YouTube, Vimeo… (cùng danh sách nhà cung cấp với khối Video của Trình dựng). Chỉ ra khung giữ tỉ lệ + `<iframe>` lười tải; link lạ → null.
+Vẽ icon theo giá trị lưu (tên trong bảng / thư viện, hoặc SVG riêng `svg:…` đã lọc lại ở đây). Không có icon → null. Dùng cho khối Icon, icon của tab… (server và client).
 
 ```ts
-Embed({ url, title, className, style }: { url: unknown; title?: string; className?: string; style?: CSSProperties }): JSX.Element | null
-```
-
-#### `Icon`
-
-Icon theo tên (bảng có sẵn, thư viện đã đăng ký, hoặc `svg:…`). Chỉ ra thẻ `<svg>` theo màu chữ; kích thước và màu do CSS của theme. Hàm thuần tương ứng: `iconSvg(name, { size, stroke, className, label })`.
-
-```ts
-Icon({ name, size, stroke, className, label }): JSX.Element
-```
-
-#### `bgImageCss`
-
-CSS ảnh nền responsive cho một bộ chọn: mốc `@media` sinh từ các cỡ thực của ảnh (không nhắc tên cỡ nào) nên thêm / bớt cỡ trong thư viện media thì mốc tự đổi theo; ảnh gốc luôn là cỡ lớn nhất nên không bao giờ trống. Giá trị field ACF dạng media đưa thẳng vào được. Component tương ứng: `<BgImg media size className>`. `<Img priority>` còn preload ảnh trong `<head>` (ảnh đầu trang LCP).
-
-```ts
-bgImageCss(media: Media | null | undefined, selector: string, size?: string): string
+iconSvg(value: unknown, o?: { size?: number; stroke?: number; className?: string; label?: string; key?: string; }): ReactNode
 ```
 
 #### `imageCandidates`
@@ -757,6 +749,14 @@ isTax(data: Page, taxonomy?: string): boolean
 localeHref(site: { locale: string; defaultLocale: string; }, path: string): string
 ```
 
+#### `mediaId`
+
+Giá trị trường ảnh của bất kỳ nguồn nào (ACF, plugin, Customizer): số id, "123", `{ id, url }` hoặc chính `Media`. Không biết plugin nào ghi giá trị — chỉ cần có id của thư viện media. Chỉ có URL (ảnh ngoài, nhập tay) → null.
+
+```ts
+mediaId(value: unknown): number | null
+```
+
 #### `pageLink`
 
 Đường dẫn trang thứ `page` của một danh sách (`/tin-tuc/page/2`), giữ từ khoá tìm kiếm nếu có. Trang 1 → đường dẫn gốc. Danh sách có bộ lọc khác → {@link pageLinkWithQuery}.
@@ -803,6 +803,22 @@ Bắt buộc đăng nhập: khách bị chuyển tới /login, đăng nhập xon
 
 ```ts
 requireUser(returnTo?: string): Promise<CurrentUser>
+```
+
+#### `resolveMedia`
+
+Một giá trị trường → `Media` đầy đủ các cỡ (hoặc null). Đổi ảnh trong trường thì id đổi, lần render sau tự lấy ảnh và danh sách cỡ mới.
+
+```ts
+resolveMedia(value: unknown): Promise<Media | null>
+```
+
+#### `resolveMediaList`
+
+Nhiều giá trị một lần gọi (gallery, repeater): kết quả theo đúng thứ tự đưa vào, giá trị không phân giải được → null.
+
+```ts
+resolveMediaList(values: readonly unknown[]): Promise<Array<Media | null>>
 ```
 
 #### `safeRedirect`
@@ -953,6 +969,12 @@ interface AuthorQuery { locale?: string; /** Tìm theo tên hiển thị, không
 interface AuthPaths { login: string; register: string; forgotPassword: string; home: string }
 ```
 
+#### `BgImgProps`
+
+```ts
+interface BgImgProps { media?: Media | null; size?: string; className?: string; style?: CSSProperties; children?: React.ReactNode; }
+```
+
 #### `BindingContext`
 
 Gắn dữ liệu (@ecomcx/ecomweb-content 1.15 — `attrs.bindings`): thuộc tính của khối lấy giá trị lúc hiển thị. Nguồn lõi: core/post (trường của bài đang vẽ / bài trong vòng lặp), core/post-meta (trường meta), core/site. Plugin thêm nguồn: definePlugin({ bindingSources: { "shop/product": async (args, ctx) => … } }).
@@ -1007,6 +1029,12 @@ Renderer khối của plugin. Dùng cho cả khối cấp cao nhất (`data` = d
 
 ```ts
 interface BlockProps<D = any> { block: Block; data: D; site: Site; post?: Post | null; children?: ReactNode }
+```
+
+#### `CarouselProps`
+
+```ts
+interface CarouselProps { children: ReactNode; /** Số slide thấy cùng lúc (máy tính / máy tính bảng / điện thoại). */ perView?: number; perViewTablet?: number; perViewMobile?: number; gap?: string; arrows?: boolean; dots?: boolean; autoplay?: boolean; interval?: number; loop?: boolean; effect?: "slide" | "fade"; /** Tên cho trình đọc màn hình. */ label?: string; }
 ```
 
 #### `ClientMessages`
