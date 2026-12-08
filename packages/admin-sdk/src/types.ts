@@ -39,6 +39,8 @@ export interface PostListRow { id: number; type: string; title: string; slug: st
 
 /** Cột thêm vào danh sách bài viết/trang. */
 export interface PostListColumn {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   /** Bỏ trống = mọi post type. */
@@ -51,6 +53,8 @@ export interface PostListColumn {
 }
 
 export interface TermMetaBoxProps {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   taxonomy: string;
   term: { id?: number; name: string; slug: string; description: string; meta: Record<string, any> };
   meta: Record<string, any>;
@@ -71,6 +75,8 @@ export interface TermMetaBox {
  * (hoặc bảng [PluginTable] có cột [ObjectMeta]); danh sách nằm trong bootstrap của admin (`objectTypes`).
  */
 export interface ObjectMetaBoxProps {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   /** Tên đối tượng "{slug}/{name}". */
   object: string;
   /** Mã đối tượng; bỏ trống khi đang tạo mới. */
@@ -105,6 +111,8 @@ export interface ObjectMetaBoxesProps extends ObjectMetaBoxProps {
 }
 
 export interface MetaBox {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   /** Bỏ trống = mọi post type. */
@@ -141,6 +149,8 @@ export interface EditorPanelFilter {
  * Panel luôn được giữ mount (chỉ ẩn khi không mở) nên plugin vẫn phân tích/lưu meta khi người dùng không xem.
  */
 export interface EditorSidebar {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   /** Bỏ trống = mọi post type. */
@@ -195,7 +205,9 @@ export interface FieldTypeDefinition {
   component: ComponentType<FieldTypeProps>;
 }
 
-export interface DashboardWidget { id: string; title: string; component: ComponentType }
+export interface DashboardWidget { id: string; title: string; component: ComponentType;
+  /** Quyền cần có để thấy (một quyền hoặc danh sách — có BẤT KỲ quyền nào là đủ). */
+  capability?: string | string[] }
 
 /** Tuỳ chọn của thông báo nổi. `duration` mili giây (`0` = không tự tắt); `id` trùng thì cập nhật thông báo đang có. CMS mới (CMS cũ bỏ qua). */
 export interface NotifyOptions { title?: string; description?: string; action?: { label: string; onClick(): void }; duration?: number; id?: string | number }
@@ -312,6 +324,8 @@ export interface LoginPageProps {
 }
 
 export interface PostRowAction {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   postTypes?: string[];
@@ -422,6 +436,8 @@ export type ListBulkAction = ListBulkActionOptions & (
 
 /** Thao tác hàng loạt trên danh sách bài (hiện khi chọn nhiều dòng). */
 export interface PostBulkAction {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   postTypes?: string[];
@@ -445,6 +461,8 @@ export interface PostListFilter {
 }
 
 export interface UserProfileBoxProps {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   user: { id: number; userName: string; email: string; displayName: string; roles: string[] };
   /** Meta của người dùng (trừ khoá bắt đầu bằng "_" — dữ liệu riêng của plugin). */
   meta: Record<string, any>;

@@ -44,6 +44,42 @@ export const navigate = (to: string, opts?: { replace?: boolean }) => {
 /** Loại trường của plugin cho form tự sinh (settings, widget) — CMS < 1.20.0: bỏ qua (form hiện ô chữ). */
 export const registerFieldType = (def: import("./types").FieldTypeDefinition) => host().registerFieldType?.(def);
 export const can = (capability: string) => host().can(capability);
+/** Có BẤT KỲ quyền nào trong danh sách. */
+export const canAny = (caps: string | string[]) => [caps].flat().some((c) => host().can(c));
+/** Có ĐỦ mọi quyền trong danh sách. */
+export const canAll = (caps: string | string[]) => [caps].flat().every((c) => host().can(c));
+/**
+ * Quyền trên đối tượng có chủ ("của mình / của người khác"): `cap` cho đối tượng của mình, `othersCap` thêm cho của người khác.
+ *   canOwn("edit_orders", order.ownerId, "edit_others_orders")
+ */
+export const canOwn = (cap: string, ownerId: number | null | undefined, othersCap?: string) => {
+  if (!host().can(cap)) return false;
+  const me = host().currentUser();
+  return (ownerId != null && me?.id === ownerId) || (!!othersCap && host().can(othersCap));
+};
+/** Hook cho điều kiện hiển thị: const mayEdit = useCan("edit_orders"). */
+export const useCan = (caps: string | string[], mode: "any" | "all" = "any") => (mode === "all" ? canAll(caps) : canAny(caps));
+export interface CanProps {
+  /** Một quyền, hoặc danh sách: có BẤT KỲ quyền nào là đủ (mặc định) — đặt `all` để đòi đủ mọi quyền. */
+  cap: string | string[];
+  all?: boolean;
+  /** Đối tượng có chủ: id chủ + quyền thêm cho đối tượng của người khác (xem canOwn). */
+  owner?: number | null;
+  othersCap?: string;
+  /** Hiện khi thiếu quyền (mặc định: không hiện gì). */
+  fallback?: import("react").ReactNode;
+  children?: import("react").ReactNode;
+}
+/**
+ * Bọc phần giao diện chỉ hiện khi người dùng có quyền — nút không dùng được thì ẩn, không để bấm rồi báo lỗi (máy chủ vẫn là lớp chặn thật):
+ *   <Can cap="delete_orders"><Button>Xoá</Button></Can>
+ *   <Can cap="edit_orders" owner={order.ownerId} othersCap="edit_others_orders">…</Can>
+ */
+export function Can({ cap, all, owner, othersCap, fallback = null, children }: CanProps) {
+  const caps = [cap].flat();
+  const ok = owner !== undefined && caps.length === 1 ? canOwn(caps[0], owner, othersCap) : all ? canAll(caps) : canAny(caps);
+  return (ok ? children ?? null : fallback) as any;
+}
 /**
  * Khối cho trình soạn nội dung, khai báo bằng defineBlock (file dùng chung với phần website của plugin):
  * trình soạn tự có mục slash menu, khung khối và form cài đặt sinh từ attributes. Nhãn "%khoá%" dịch theo

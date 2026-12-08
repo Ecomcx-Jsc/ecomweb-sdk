@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { can, createT, getSlots, navigate, registerFieldType, registerObjectMetaBox, t, useAdminRoute } from "../src/index";
+import { Can, can, canAll, canAny, canOwn, createT, getSlots, navigate, registerFieldType, registerObjectMetaBox, t, useAdminRoute } from "../src/index";
 
 // admin-sdk chỉ là lớp mỏng gọi host (globalThis.__CMS_ADMIN__): kiểm tra chuyển lời gọi đúng chỗ, và CMS cũ thiếu hàm thì không lỗi.
 
@@ -59,4 +59,22 @@ test("ai / useAi: chuyển tới API AI của core (khoá nằm ở site, plugin
     assert.deepEqual(calls, [["/admin/ai/run", { task: "slug", text: "Tieu de", plugin: undefined }], ["/admin/ai/run", { task: "custom", text: "abc", instruction: "Viet lai ngan", plugin: undefined }]]);
     assert.equal(useAi().enabled, true);
   } finally { delete (globalThis as any).__CMS_ADMIN__; }
+});
+
+test("quyền: canAny / canAll / canOwn / <Can>", () => {
+  withHost({ can: (c: string) => ["edit_orders", "view_orders"].includes(c), currentUser: () => ({ id: 7, displayName: "A", capabilities: [] }) }, () => {
+    assert.equal(canAny(["x", "view_orders"]), true);
+    assert.equal(canAny("x"), false);
+    assert.equal(canAll(["edit_orders", "view_orders"]), true);
+    assert.equal(canAll(["edit_orders", "x"]), false);
+    // của mình: chỉ cần quyền thường; của người khác: cần thêm quyền "others" (không có → không)
+    assert.equal(canOwn("edit_orders", 7, "edit_others_orders"), true);
+    assert.equal(canOwn("edit_orders", 8, "edit_others_orders"), false);
+    assert.equal(canOwn("edit_orders", 8), false);
+    assert.equal(canOwn("delete_orders", 7), false);
+    assert.equal(Can({ cap: "edit_orders", children: "ok" }), "ok");
+    assert.equal(Can({ cap: "delete_orders", children: "ok" }), null);
+    assert.equal(Can({ cap: "delete_orders", children: "ok", fallback: "no" }), "no");
+    assert.equal(Can({ cap: "edit_orders", owner: 8, othersCap: "edit_others_orders", children: "ok" }), null);
+  });
 });

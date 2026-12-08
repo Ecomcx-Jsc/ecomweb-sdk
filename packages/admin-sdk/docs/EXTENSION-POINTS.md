@@ -102,3 +102,13 @@ import { hooks } from "@ecomcx/ecomweb-admin-sdk";
 hooks.addFilter("admin.post_list.row_actions", "vi-du/bo-sua-nhanh",
   (actions: Array<{ id: string }>) => actions.filter(({ id }) => id !== "quick"));
 ```
+
+
+## Quyền (CMS ≥ 1.51)
+
+Nút không dùng được thì **ẩn**, không để bấm rồi báo "Bạn không có quyền" (máy chủ vẫn là lớp chặn thật — vẫn `RequireCapability` ở endpoint).
+
+- **Khai `capability`** trên điểm gắn: `MetaBox`, `EditorSidebar`, `DashboardWidget`, `PostRowAction`, `PostBulkAction`, `PostListColumn`, `TermMetaBox`, `ObjectMetaBox`, `UserProfileBox`. Một quyền hoặc danh sách (có bất kỳ quyền nào là đủ); thiếu quyền thì lõi tự ẩn. CMS cũ bỏ qua khoá này nên vẫn nên kiểm ở endpoint.
+- **`<Can cap="delete_orders">…</Can>`** bọc nút / khối giao diện bên trong trang của plugin; `all` đòi đủ mọi quyền, `fallback` hiện khi thiếu quyền.
+- **Đối tượng có chủ** ("của mình / của người khác"): `<Can cap="edit_orders" owner={order.ownerId} othersCap="edit_others_orders">` hoặc `canOwn(cap, ownerId, othersCap)`.
+- **Điều kiện trong code:** `useCan(cap | cap[], "any" | "all")`, `canAny`, `canAll`, `can`.
