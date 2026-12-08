@@ -84,8 +84,11 @@ export interface BgImgProps {
 /** Khối có ảnh nền responsive (xem bgImageCss). Chỉ chọn file ảnh theo màn hình; cách phủ, vị trí, kích thước do CSS của theme quyết định. */
 export function BgImg({ media, size, className, style, children }: BgImgProps) {
   const id = media ? `cms-bg-${media.id}-${size ?? "large"}` : "";
+  // Điểm lấy nét chọn trong thư viện media (như <Img>): chỉ có khi người dùng đã chọn; `style` truyền vào vẫn thắng
+  const focal: CSSProperties | undefined = media?.focalX != null && media.focalY != null
+    ? { backgroundPosition: `${Math.round(media.focalX * 100)}% ${Math.round(media.focalY * 100)}%` } : undefined;
   return (
-    <div className={cx(id, className) || undefined} style={style}>
+    <div className={cx(id, className) || undefined} style={focal || style ? { ...focal, ...style } : undefined}>
       {media && <style>{bgImageCss(media, `.${id}`, size)}</style>}
       {children}
     </div>

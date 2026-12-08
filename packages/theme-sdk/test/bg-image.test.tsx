@@ -24,6 +24,12 @@ test("bgImageCss: không có cỡ nào (SVG / ảnh nhỏ) vẫn có một ảnh
   assert.equal(bgImageCss(null, ".x"), "");
 });
 
+test("BgImg: điểm lấy nét của ảnh → background-position; không chọn thì không đặt gì; style truyền vào thắng", () => {
+  assert.match(renderToStaticMarkup(<BgImg media={{ ...media(), focalX: 0.25, focalY: 0.8 }} />), /style="background-position:25% 80%"/);
+  assert.doesNotMatch(renderToStaticMarkup(<BgImg media={media()} />), /style=/);
+  assert.match(renderToStaticMarkup(<BgImg media={{ ...media(), focalX: 0.25, focalY: 0.8 }} style={{ backgroundPosition: "top" }} />), /style="background-position:top"/);
+});
+
 test("BgImg: class theo ảnh + <style> kèm theo", () => {
   const html = renderToStaticMarkup(<BgImg media={media()} className="hero">hi</BgImg>);
   assert.match(html, /class="cms-bg-7-large hero"/);
