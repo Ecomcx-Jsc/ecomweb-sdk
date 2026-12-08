@@ -557,6 +557,14 @@ Plugin có đang bật không.
 hasPlugin(slug: string, site?: Site): Promise<boolean>
 ```
 
+#### `bgImageCss`
+
+CSS ảnh nền responsive cho một bộ chọn: mốc `@media` sinh từ các cỡ thực của ảnh (không nhắc tên cỡ nào) nên thêm / bớt cỡ trong thư viện media thì mốc tự đổi theo; ảnh gốc luôn là cỡ lớn nhất nên không bao giờ trống. Giá trị field ACF dạng media đưa thẳng vào được. Component tương ứng: `<BgImg media size className>`.
+
+```ts
+bgImageCss(media: Media | null | undefined, selector: string, size?: string): string
+```
+
 #### `imageCandidates`
 
 Các cỡ ảnh dùng cho srcset: cỡ được chọn + mọi cỡ cùng tỉ lệ (không bị cắt) nhỏ hơn, để trình duyệt tự chọn file vừa đủ cho màn hình.

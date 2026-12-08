@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Media, MediaSize } from "./types";
+import { bgImageSet } from "@ecomcx/ecomweb-content";
 import { cx } from "./utils";
 
 const ratio = (w?: number | null, h?: number | null) => (w && h ? w / h : 0);
@@ -53,4 +54,37 @@ export function Img({ media, size = "large", sizes, className, alt, priority, st
   );
   if (!webp) return img;
   return <picture className={cx("cms-picture")}><source type="image/webp" srcSet={webp} sizes={sz} />{img}</picture>;
+}
+
+/**
+ * CSS ảnh nền responsive cho một bộ chọn: mốc @media sinh từ các cỡ THỰC của ảnh (không nhắc tên cỡ nào),
+ * nên thêm / bớt cỡ trong thư viện media thì mốc tự đổi theo; ảnh gốc luôn là cỡ lớn nhất nên không bao giờ trống.
+ * `size`: cỡ lớn nhất cần dùng (như `<Img size>`), mặc định large.
+ */
+export function bgImageCss(media: Media | null | undefined, selector: string, size = "large"): string {
+  if (!media?.url) return "";
+  const list = imageCandidates(media, size);
+  const main = list[list.length - 1]?.url ?? media.url;
+  const set = bgImageSet(list.map((s) => `${s.url} ${s.width}w`).join(", "), main);
+  const q = (u: string) => `url("${u.replace(/["\\()\s]/g, encodeURIComponent)}")`;
+  return `${selector}{background-image:${q(set.base)}}` + set.rules.map((r) => `@media ${r.query}{${selector}{background-image:${q(r.url)}}}`).join("");
+}
+
+export interface BgImgProps {
+  media?: Media | null;
+  size?: string;
+  className?: string;
+  style?: CSSProperties;
+  children?: React.ReactNode;
+}
+
+/** Khối có ảnh nền responsive (xem bgImageCss). Mặc định phủ kín, canh giữa; đổi bằng className / style. */
+export function BgImg({ media, size, className, style, children }: BgImgProps) {
+  const id = media ? `cms-bg-${media.id}-${size ?? "large"}` : "";
+  return (
+    <div className={cx(id, className) || undefined} style={{ backgroundSize: "cover", backgroundPosition: "center", ...style }}>
+      {media && <style>{bgImageCss(media, `.${id}`, size)}</style>}
+      {children}
+    </div>
+  );
 }
