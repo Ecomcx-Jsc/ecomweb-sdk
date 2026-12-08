@@ -549,6 +549,46 @@ Widget trong một khu vực (`theme.json › widgetAreas`), theo thứ tự. V�
 getWidgets(area: string, locale?: string): Promise<WidgetInstance[]>
 ```
 
+#### `FieldImg`
+
+`<Img>` nhận thẳng giá trị trường ảnh của bất kỳ nguồn nào (ACF, plugin, Customizer): `{ id, url }`, số id hoặc `Media`. SDK tự tra các cỡ thật của ảnh theo id nên đổi ảnh trong trường hoặc thêm cỡ mới thì lần render sau tự đúng. Chỉ có URL (ảnh ngoài) thì hiện `<img>` thường. Server Component.
+
+```ts
+FieldImg({ value, ...ImgProps }: { value: unknown } & Omit<ImgProps, "media">): Promise<JSX.Element | null>
+```
+
+#### `FieldBgImg`
+
+`<BgImg>` nhận thẳng giá trị trường ảnh (xem `FieldImg`). Không có id thì dùng một `background-image` từ `url`.
+
+```ts
+FieldBgImg({ value, size, className, style, children }): Promise<JSX.Element>
+```
+
+#### `mediaId`
+
+Giá trị trường → id media (số, `"123"`, `{ id }`) hoặc null (chỉ có URL / giá trị rác).
+
+```ts
+mediaId(value: unknown): number | null
+```
+
+#### `resolveMedia`
+
+Giá trị trường → `Media` đầy đủ các cỡ (hoặc null). `Media` sẵn có thì trả luôn, không gọi API.
+
+```ts
+resolveMedia(value: unknown): Promise<Media | null>
+```
+
+#### `resolveMediaList`
+
+Nhiều giá trị (gallery, repeater) trong một lần gọi API, đúng thứ tự đưa vào; giá trị không phân giải được → null.
+
+```ts
+resolveMediaList(values: readonly unknown[]): Promise<Array<Media | null>>
+```
+
 #### `hasPlugin`
 
 Plugin có đang bật không.
@@ -559,7 +599,7 @@ hasPlugin(slug: string, site?: Site): Promise<boolean>
 
 #### `bgImageCss`
 
-CSS ảnh nền responsive cho một bộ chọn: mốc `@media` sinh từ các cỡ thực của ảnh (không nhắc tên cỡ nào) nên thêm / bớt cỡ trong thư viện media thì mốc tự đổi theo; ảnh gốc luôn là cỡ lớn nhất nên không bao giờ trống. Giá trị field ACF dạng media đưa thẳng vào được. Component tương ứng: `<BgImg media size className>`.
+CSS ảnh nền responsive cho một bộ chọn: mốc `@media` sinh từ các cỡ thực của ảnh (không nhắc tên cỡ nào) nên thêm / bớt cỡ trong thư viện media thì mốc tự đổi theo; ảnh gốc luôn là cỡ lớn nhất nên không bao giờ trống. Giá trị field ACF dạng media đưa thẳng vào được. Component tương ứng: `<BgImg media size className>`. `<Img priority>` còn preload ảnh trong `<head>` (ảnh đầu trang LCP).
 
 ```ts
 bgImageCss(media: Media | null | undefined, selector: string, size?: string): string

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { preload } from "react-dom";
 import type { Media, MediaSize } from "./types";
 import { bgImageSet } from "@ecomcx/ecomweb-content";
 import { cx } from "./utils";
@@ -46,6 +47,8 @@ export function Img({ media, size = "large", sizes, className, alt, priority, st
   const sz = sizes ?? (main.width ? `(max-width: ${main.width}px) 100vw, ${main.width}px` : undefined);
   const focal: CSSProperties | undefined = media.focalX != null && media.focalY != null
     ? { objectPosition: `${Math.round(media.focalX * 100)}% ${Math.round(media.focalY * 100)}%` } : undefined;
+  // Ảnh đầu trang: báo trình duyệt tải ngay từ <head> (trước cả khi đọc tới thẻ <img>), đúng bản srcset sẽ dùng
+  if (priority) preload(webp ? list[list.length - 1]?.webpUrl ?? main.url : main.url, { as: "image", imageSrcSet: (webp ?? srcSet) || undefined, imageSizes: list.length > 1 ? sz : undefined, fetchPriority: "high" });
   const img = (
     <img src={main.url} srcSet={list.length > 1 ? srcSet : undefined} sizes={list.length > 1 ? sz : undefined}
       width={main.width || undefined} height={main.height || undefined} alt={alt ?? media.alt ?? ""}

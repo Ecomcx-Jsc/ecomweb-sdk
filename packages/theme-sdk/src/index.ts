@@ -14,6 +14,7 @@ export { formatDate, setting, pageLink, pageLinkWithQuery, cx } from "./utils";
 export * from "./conditions";
 export { definePlugin, getPlugin, hasPlugin, applyFilters, doAction, BUILTIN_PAGE_TEMPLATES } from "./runtime";
 export { PostContent, EditableRegion } from "./content";
+export { mediaId, resolveMedia, resolveMediaList, FieldImg, FieldBgImg } from "./field-image";
 export { Img, BgImg, bgImageCss, imageCandidates, type ImgProps, type BgImgProps } from "./image";
 export { Menu, WidgetArea, Slot, SearchForm, Pagination, FeaturedImage, PostDate, TermLinks, Comments, LanguageSwitcher } from "./components";
 export { getT, getClientMessages, BUILTIN as BUILTIN_STRINGS, type Translator, type ClientMessages } from "./i18n";
