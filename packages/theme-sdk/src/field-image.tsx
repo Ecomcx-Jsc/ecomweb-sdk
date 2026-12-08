@@ -49,5 +49,5 @@ export async function FieldBgImg({ value, size, className, style, children }: { 
   if (media) return <BgImg media={media} size={size} className={className} style={style}>{children}</BgImg>;
   const url = value && typeof value === "object" ? (value as { url?: unknown }).url : value;
   const u = typeof url === "string" ? url.trim() : "";
-  return <div className={className} style={{ backgroundSize: "cover", backgroundPosition: "center", ...(u ? { backgroundImage: `url("${u.replace(/["\\()\s]/g, encodeURIComponent)}")` } : {}), ...style }}>{children}</div>;
+  return <div className={className} style={{ ...(u ? { backgroundImage: `url("${u.replace(/["\\()\s]/g, encodeURIComponent)}")` } : {}), ...style }}>{children}</div>;
 }

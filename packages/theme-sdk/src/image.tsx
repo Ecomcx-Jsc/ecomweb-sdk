@@ -81,11 +81,11 @@ export interface BgImgProps {
   children?: React.ReactNode;
 }
 
-/** Khối có ảnh nền responsive (xem bgImageCss). Mặc định phủ kín, canh giữa; đổi bằng className / style. */
+/** Khối có ảnh nền responsive (xem bgImageCss). Chỉ chọn file ảnh theo màn hình; cách phủ, vị trí, kích thước do CSS của theme quyết định. */
 export function BgImg({ media, size, className, style, children }: BgImgProps) {
   const id = media ? `cms-bg-${media.id}-${size ?? "large"}` : "";
   return (
-    <div className={cx(id, className) || undefined} style={{ backgroundSize: "cover", backgroundPosition: "center", ...style }}>
+    <div className={cx(id, className) || undefined} style={style}>
       {media && <style>{bgImageCss(media, `.${id}`, size)}</style>}
       {children}
     </div>

@@ -28,5 +28,5 @@ test("BgImg: class theo ảnh + <style> kèm theo", () => {
   const html = renderToStaticMarkup(<BgImg media={media()} className="hero">hi</BgImg>);
   assert.match(html, /class="cms-bg-7-large hero"/);
   assert.match(html, /<style>\.cms-bg-7-large\{background-image/);
-  assert.equal(renderToStaticMarkup(<BgImg>x</BgImg>), '<div style="background-size:cover;background-position:center">x</div>');
+  assert.equal(renderToStaticMarkup(<BgImg>x</BgImg>), "<div>x</div>"); // không tự đặt cover / center: CSS do theme quyết định
 });
