@@ -53,8 +53,6 @@ export interface PostListColumn {
 }
 
 export interface TermMetaBoxProps {
-  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
-  capability?: string | string[];
   taxonomy: string;
   term: { id?: number; name: string; slug: string; description: string; meta: Record<string, any> };
   meta: Record<string, any>;
@@ -63,6 +61,8 @@ export interface TermMetaBoxProps {
 
 /** Hộp thêm vào form sửa chuyên mục/thẻ. */
 export interface TermMetaBox {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   /** Bỏ trống = mọi taxonomy. */
@@ -75,8 +75,6 @@ export interface TermMetaBox {
  * (hoặc bảng [PluginTable] có cột [ObjectMeta]); danh sách nằm trong bootstrap của admin (`objectTypes`).
  */
 export interface ObjectMetaBoxProps {
-  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
-  capability?: string | string[];
   /** Tên đối tượng "{slug}/{name}". */
   object: string;
   /** Mã đối tượng; bỏ trống khi đang tạo mới. */
@@ -91,6 +89,8 @@ export interface ObjectMetaBoxProps {
 
 /** Hộp thêm vào trang sửa đối tượng của plugin khác (CMS ≥ 1.18.0), vd trường tuỳ biến cho đơn hàng. */
 export interface ObjectMetaBox {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   /** Tên đối tượng "{slug}/{name}"; bỏ trống = mọi đối tượng của plugin. Đối tượng core (CMS ≥ 1.35.0) phải nêu tên:
@@ -461,8 +461,6 @@ export interface PostListFilter {
 }
 
 export interface UserProfileBoxProps {
-  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
-  capability?: string | string[];
   user: { id: number; userName: string; email: string; displayName: string; roles: string[] };
   /** Meta của người dùng (trừ khoá bắt đầu bằng "_" — dữ liệu riêng của plugin). */
   meta: Record<string, any>;
@@ -476,6 +474,8 @@ export interface UserProfileBoxProps {
 
 /** Hộp thêm vào trang sửa thành viên, "Hồ sơ của bạn" và (CMS ≥ 1.35.0) form thêm thành viên — dữ liệu lưu trong user meta. */
 export interface UserProfileBox {
+  /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
+  capability?: string | string[];
   id: string;
   title: string;
   description?: string;
