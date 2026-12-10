@@ -266,8 +266,9 @@ async function applyBindings(node: Node, ctx: RenderContext): Promise<Node | nul
     let v: unknown;
     try { v = await ctx.binding(b.source, b.args ?? {}, ctx); } catch (e) { console.warn(`[cms] binding ${b.source} lỗi:`, (e as Error).message); continue; }
     if (v === null || v === undefined || v === "") {
-      if (b.args?.hideIfEmpty === true) return null; // "Ẩn khi rỗng": khối không có giá trị thì không vẽ (vd % giảm khi không giảm giá)
-      continue;
+      if (typeof b.args?.fallback === "string" && b.args.fallback.trim() && !BINDING_URL_ATTRS.has(attr)) { v = b.args.fallback.trim(); } // "Nếu trống thì hiện…": chữ dự phòng của người soạn
+      else if (b.args?.hideIfEmpty === true) return null; // "Ẩn khi rỗng": khối không có giá trị thì không vẽ (vd % giảm khi không giảm giá)
+      if (v === "" || v == null) continue;
     }
     const text = String(v);
     if (attr === "content") out = { ...out, content: [{ type: "text", text }] };
