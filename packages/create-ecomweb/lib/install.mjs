@@ -27,23 +27,36 @@ export function scriptArgs(args, allow) {
   return out;
 }
 
-async function askMode() {
+/** Hỏi khi chạy không tuỳ chọn: cách cài (bắt buộc) và tên miền (bỏ qua được — đặt sau ở Cài đặt › Chung). */
+async function ask(args) {
   if (!process.stdin.isTTY) throw new Error("Chọn cách cài: ecomweb install --docker (Docker) hoặc --systemd (cài thẳng lên Linux, không Docker)");
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
-    console.log(`Bạn muốn cài kiểu nào?\n  1) Docker — Linux, macOS, Windows (Docker Desktop)\n  2) Cài thẳng lên máy Linux, không Docker (systemd)`);
-    for (;;) {
-      const a = (await rl.question("Chọn 1 hoặc 2: ")).trim();
-      if (a === "1") return "docker";
-      if (a === "2") return "systemd";
+    let mode = args.docker ? "docker" : args.systemd ? "systemd" : "";
+    if (!mode) {
+      console.log(`Bạn muốn cài kiểu nào?\n  1) Docker — Linux, macOS, Windows (Docker Desktop)\n  2) Cài thẳng lên máy Linux, không Docker (systemd)`);
+      while (!mode) { const a = (await rl.question("Chọn 1 hoặc 2: ")).trim(); mode = a === "1" ? "docker" : a === "2" ? "systemd" : ""; }
     }
+    let domain = typeof args.domain === "string" ? args.domain : "";
+    while (!domain) {
+      const a = (await rl.question("Tên miền của website (vd shop.example.com — Enter để bỏ qua, đặt sau trong trang quản trị): ")).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+      if (!a) break;
+      if (isDomain(a)) domain = a; else console.log("Tên miền chưa đúng (vd shop.example.com)");
+    }
+    return { mode, domain };
   } finally { rl.close(); }
 }
+
+/** Tên miền dạng shop.example.com (không giao thức, không đường dẫn). */
+export const isDomain = (d) => /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d);
 
 export async function install(args) {
   if (args.docker && args.systemd) throw new Error("Chọn một: --docker hoặc --systemd");
   if (process.platform === "win32") throw new Error("Windows: mở Ubuntu (WSL2, đã bật tích hợp Docker Desktop) rồi chạy lệnh này trong đó — xem docs/deploy-windows.md");
-  const mode = args.docker ? "docker" : args.systemd ? "systemd" : await askMode();
+  // Thiếu cách cài → hỏi (kèm tên miền); có sẵn thì không hỏi gì (chạy được trong script / cloud-init)
+  if (!args.docker && !args.systemd) { const a = await ask(args); args = { ...args, [a.mode]: true, ...(a.domain ? { domain: a.domain } : {}) }; }
+  if (typeof args.domain === "string" && !isDomain(args.domain.toLowerCase())) throw new Error(`--domain: tên miền chưa đúng (${args.domain}) — vd shop.example.com`);
+  const mode = args.docker ? "docker" : "systemd";
   if (mode === "systemd" && process.platform !== "linux") throw new Error("Cài thẳng (systemd) chỉ có trên Linux — trên máy này dùng --docker");
 
   const log = (m) => console.log(m);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 // @ts-expect-error — mã nguồn CLI là .mjs không có .d.ts
-import { scriptArgs, install } from "../lib/install.mjs";
+import { scriptArgs, install, isDomain } from "../lib/install.mjs";
 
 test("install: chuyển tuỳ chọn cho script, bỏ tuỳ chọn riêng của lệnh", () => {
   const args = { _: ["install"], docker: true, version: "1.50.0", dir: "/x", domain: "shop.vn", name: "hoa", "http-port": "8080", "lock-extensions": true, db: "Host=a" };
@@ -20,4 +20,10 @@ test("install: Store riêng cần file khoá; Store riêng với Docker chỉ h�
   if (process.platform === "win32") return;
   await assert.rejects(install({ _: [], docker: true, store: "https://s.example" }), /--store-key/);
   await assert.rejects(install({ _: [], docker: true, store: "https://s.example", "store-key": "/k.pem" }), /STORE_URL, STORE_PUBLIC_KEY/);
+});
+
+test("install: kiểm tên miền", async () => {
+  for (const d of ["shop.example.com", "a.vn", "xn--hoa-9na.vn", "my-shop.co.uk"]) assert.ok(isDomain(d), d);
+  for (const d of ["", "localhost", "http://a.vn", "a..vn", "-a.vn", "a.vn/x", "shop example.com"]) assert.ok(!isDomain(d), d);
+  await assert.rejects(install({ _: [], docker: true, domain: "http://x" }), /tên miền chưa đúng/);
 });
