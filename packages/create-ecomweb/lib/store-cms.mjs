@@ -64,6 +64,19 @@ async function downloadBuilt({ release, built, store }, root, log) {
 }
 
 /**
+ * Built package of a Store release (latest stable, or `version`), signature + SHA-256 checked, extracted under `root`.
+ * Returns { version, dir } — dir is the package folder (ecomweb-<version>/, has scripts/ and deploy/). Used by `install`.
+ */
+export async function builtFromStore(root, { storeUrl, publicKey, version, log }) {
+  const pick = await pickRelease({ storeUrl, publicKey, version });
+  if (version && pick.release.version !== version) throw new Error(`Store không có bản ${version} (bản mới nhất: ${pick.release.version})`);
+  const dir = path.join(root, `ecomweb-${pick.release.version}`);
+  if (!fs.existsSync(path.join(dir, "VERSION"))) await downloadBuilt(pick, root, log);
+  if (!fs.existsSync(path.join(dir, "scripts", "install.sh"))) throw new Error(`Gói ${pick.release.version} không có scripts/install.sh`);
+  return { version: pick.release.version, dir };
+}
+
+/**
  * Website source (app/frontend, no node_modules) of the Store release closest to `version` (same release when the Store has it),
  * extracted under `cacheDir/<release>`. Returns { version, frontendDir }. Used by `dev --data` (Node only, no Docker).
  */

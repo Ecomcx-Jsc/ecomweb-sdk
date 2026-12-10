@@ -18,6 +18,7 @@ import { upgrade } from "../lib/upgrade.mjs";
 import { pack } from "../lib/pack.mjs";
 import { check, deploy } from "../lib/deploy.mjs";
 import { env, findEnv } from "../lib/env.mjs";
+import { install } from "../lib/install.mjs";
 import { connect, saveToken, verify } from "../lib/auth.mjs";
 import { afterPush, clone, pull, pushGuard } from "../lib/remote.mjs";
 import { devData } from "../lib/site.mjs";
@@ -43,6 +44,9 @@ const HELP = `${c.bold("create-ecomweb")} — công cụ viết theme/plugin cho
   ${c.cyan("push")} [thư-mục] [--force]            như deploy nhưng từ chối nếu server đã đổi từ lần pull gần nhất
   ${c.cyan("env")} up [--dev] [--build DIR] | status | logs [api|builder] [-f] | down [--purge]
                                       CMS chạy bằng Docker để thử theme/plugin (--dev: sửa là thấy, không build lại)
+  ${c.cyan("install")} [--docker | --systemd] [--domain d] [--name n] [--dir D] [--version X] [--lock-extensions]
+                                      cài CMS lên máy chủ thật từ gói đã ký trên Store (gọi scripts/install.sh hoặc
+                                      deploy/baremetal/install.sh của gói; không ghi --docker / --systemd thì hỏi)
 
 Mặc định CMS ở http://localhost:5100 (hoặc môi trường của \`env up\`, biến CMS_URL / CMS_USER / CMS_PASSWORD).`;
 
@@ -189,6 +193,9 @@ try {
       break;
     case "env":
       await env(rest[0], args);
+      break;
+    case "install":
+      await install(args);
       break;
     case undefined:
     case "help":
