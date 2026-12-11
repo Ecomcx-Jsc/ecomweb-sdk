@@ -1,7 +1,7 @@
 import { Fragment, cloneElement, createElement, isValidElement, type ComponentType, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { ICON_LIBRARY } from "@ecomcx/ecomweb-content/icon-library";
 import { iconSvg } from "./icon-svg";
-import { sizedImage, lottieConfig, BINDING_URL_ATTRS, CORE_BINDABLE, registerIconLibrary, tableClass, blockBgVideo, typedConfig, coverVideo, scheduleVisible, normalizeStyle, imageFx, countdownRules, testimonialsConfig, testimonialsVars, popupClass, popupConfig, popupPlayStyle, popupVars, carouselConfig, DYNAMIC_NODES, TEXT_SIZES, countdownTarget, nodeText, buttonIcon, widgetMarkup, tabsClass, formSizeClass, type WidgetEl, widthClass, blockCitation, blockShell, buttonWrapShell, coverParts, linkRel, colorCss, embedCustom, embedInfo, motionClasses, normalizeContent, safeUrl, spacingValue, styleClass, styleCss, controlsCss, CORE_CONTROLS, type BlockControls, type BlockStyle, type Block, type BlockDefinition, type ContentDoc, type RichNode } from "@ecomcx/ecomweb-content";
+import { sizedImage, lottieConfig, BINDING_URL_ATTRS, CORE_BINDABLE, registerIconLibrary, tableClass, blockBgVideo, typedConfig, coverVideo, scheduleVisible, normalizeStyle, imageFx, countdownRules, testimonialsConfig, testimonialsVars, popupClass, popupConfig, popupPlayStyle, popupVars, carouselConfig, DYNAMIC_NODES, TEXT_SIZES, countdownTarget, nodeText, buttonIcon, widgetMarkup, tabsClass, formSizeClass, type WidgetEl, widthClass, blockCitation, blockShell, buttonWrapShell, coverParts, linkRel, colorCss, embedCustom, embedInfo, motionClasses, normalizeContent, safeUrl, spacingValue, styleClass, styleCss, tableRowCss, controlsCss, CORE_CONTROLS, type BlockControls, type BlockStyle, type Block, type BlockDefinition, type ContentDoc, type RichNode } from "@ecomcx/ecomweb-content";
 import type { BlockProps, Post, ResolveResult, ShortcodeProps, Site, BlockAsset } from "./types";
 import { cx } from "./utils";
 import { SOCIAL_ICONS } from "./social-icons";
@@ -225,6 +225,8 @@ function decorate(el: ReactNode, a: Record<string, any>, key: string, ctx: Rende
   const style = a.style && typeof a.style === "object" ? (a.style as BlockStyle) : null;
   const cls = style ? styleClass(style) : null;
   if (style && cls && ctx.styles && !ctx.styles.has(cls)) ctx.styles.set(cls, styleCss(style, cls));
+  // Hàng bảng: padding của <tr> không có tác dụng → CSS riêng chuyển xuống các ô (khoá riêng: cùng kiểu với khối khác vẫn thêm)
+  if (type === "tableRow" && style && cls && ctx.styles && !ctx.styles.has(`${cls}:tr`)) ctx.styles.set(`${cls}:tr`, tableRowCss(style, cls));
   if (ctrl && ctx.styles && !ctx.styles.has(ctrl.cls)) ctx.styles.set(ctrl.cls, ctrl.css);
   const extra = cx(cls, ctrl?.cls, motionClasses(style), widthClass(type, a), a.blockStyle && `ecx-is-${a.blockStyle}`, a.className);
   // Link của SDK in thẳng <a> (nhận className / style / id) → gắn class lên chính thẻ như khung soạn, không bọc thêm <div> (nút trong nhóm nút)
