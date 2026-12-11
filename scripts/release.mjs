@@ -87,6 +87,15 @@ mkdirSync(out, { recursive: true });
 const tarballs = [];
 const versions = new Set();
 
+// SDK C# đi kèm CLI (gợi ý code cho plugin): thiếu thì người viết plugin không build được — chạy scripts/sync-dotnet-sdk.mjs
+{
+  const dn = path.join(root, "packages", "create-ecomweb", "dotnet");
+  const have = existsSync(dn) ? readdirSync(dn) : [];
+  for (const p of ["Sdk", "Testing"])
+    if (!have.some((f) => new RegExp(`^Ecomweb\\.Plugin\\.${p}\\.\\d+\\.\\d+\\.\\d+.*\\.nupkg$`).test(f))) { console.error(`Thiếu Ecomweb.Plugin.${p} trong packages/create-ecomweb/dotnet — chạy: node scripts/sync-dotnet-sdk.mjs <core>`); process.exit(1); }
+  console.log("SDK C# đi kèm: " + have.filter((f) => f.endsWith(".nupkg")).join(", "));
+}
+
 for (const dir of PACKAGES) {
   const pkg = JSON.parse(readFileSync(path.join(root, dir, "package.json"), "utf8"));
   versions.add(pkg.version);

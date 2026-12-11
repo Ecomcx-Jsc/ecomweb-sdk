@@ -1,10 +1,11 @@
 import { ADMIN_SDK, CLI, THEME_SDK, VERSION } from "./npm.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { c, pascal, slugify, write, findCmsRepo } from "./util.mjs";
+import { c, pascal, slugify, write } from "./util.mjs";
+import { bundledSdkVersion, ensureProjectFeed, sdkReference, usingItems, writeEditorFiles, writeIdeProject, writeNugetConfig } from "./dotnet.mjs";
 
-/** Bản Ecomweb.Plugin.Sdk / .Testing cho plugin dạng dự án và dự án test — cùng bản với core có các API mà SDK npm này nhắm tới (CMS 1.20.0). */
-export const PLUGIN_SDK_VERSION = "1.20.0";
+/** Bản Ecomweb.Plugin.Sdk / .Testing đi kèm gói npm này (thư mục dotnet/, lấy từ core cùng đợt phát hành). */
+export const pluginSdkVersion = () => bundledSdkVersion();
 
 export function scaffoldTheme(name, { parent, dir, blocks = false } = {}) {
   const slug = slugify(name);
@@ -300,32 +301,8 @@ export function scaffoldSimplePlugin(name, { dir, tests = false } = {}) {
   return scaffoldPlugin(name, { dir, tests });
 }
 
-/**
- * Nguồn gói Ecomweb.Plugin.Sdk / .Testing: nuget.org, cộng feed local khi đặt CMS_NUGET_FEED (thư mục chứa .nupkg) hoặc khi
- * plugin nằm trong repo core (sdk/nuget, tạo bằng scripts/release/pack-sdk.sh).
- */
-function nugetFeed(root) {
-  if (process.env.CMS_NUGET_FEED) return path.resolve(process.env.CMS_NUGET_FEED);
-  const repo = findCmsRepo(root);
-  return repo ? path.join(repo, "sdk", "nuget") : null;
-}
-
-/** nuget.config: khai báo XML phải là ký tự đầu tiên của file (dòng trống phía trước → dotnet restore báo lỗi đọc file). */
-function writeNugetConfig(dir, feed) {
-  write(path.join(dir, "nuget.config"), `<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="cms-local" value="${feed}" />
-  </packageSources>
-</configuration>
-`);
-}
-
 /** Dự án test xUnit dùng Ecomweb.Plugin.Testing (namespace Cms.Plugin.Testing) — chạy bằng `create-ecomweb test` (cần .NET SDK). */
 function scaffoldTests(root, cls, slug) {
-  const feed = nugetFeed(root);
-  if (feed) writeNugetConfig(path.join(root, "tests"), feed);
   write(path.join(root, "tests", `${cls}.Tests.csproj`), `<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -334,7 +311,7 @@ function scaffoldTests(root, cls, slug) {
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Ecomweb.Plugin.Testing" Version="${PLUGIN_SDK_VERSION}" />
+    <PackageReference Include="Ecomweb.Plugin.Testing" Version="${pluginSdkVersion()}" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -412,10 +389,18 @@ export function scaffoldPlugin(name, { backend = "source", admin = false, fronte
     for (const [code, dict] of Object.entries(messages)) write(path.join(root, "locales", `${code}.json`), JSON.stringify(dict, null, 2) + "\n");
   }
 
-  if (backend === "source") write(path.join(root, `${cls}.cs`), pluginSource(name, slug, cls));
+  if (backend === "source") {
+    write(path.join(root, `${cls}.cs`), pluginSource(name, slug, cls));
+    writeIdeProject(root, cls, pluginSdkVersion());   // chỉ cho IDE gợi ý code; CMS vẫn tự biên dịch file .cs
+  }
+  // Phần C#: SDK đi kèm gói npm → kho gói .ecomweb/nuget + nuget.config ở gốc (NuGet tìm lên thư mục cha cho backend/ và tests/)
+  if (backend || tests) {
+    ensureProjectFeed(root);
+    writeNugetConfig(root, root);
+    writeEditorFiles(root);
+  }
 
   if (backend === "project") {
-    const feed = nugetFeed(root);
     write(path.join(root, "backend", `${cls}.csproj`), `
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -429,32 +414,14 @@ export function scaffoldPlugin(name, { backend = "source", admin = false, fronte
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Ecomweb.Plugin.Sdk" Version="${PLUGIN_SDK_VERSION}">
-      <Private>false</Private>
-      <ExcludeAssets>runtime</ExcludeAssets>
-    </PackageReference>
+${sdkReference(pluginSdkVersion())}
   </ItemGroup>
   <ItemGroup>
     <!-- using như plugin một file (CMS tự biên dịch) -->
-    <Using Include="System.ComponentModel.DataAnnotations" />
-    <Using Include="System.Text.Json.Nodes" />
-    <Using Include="Microsoft.AspNetCore.Builder" />
-    <Using Include="Microsoft.AspNetCore.Http" />
-    <Using Include="Microsoft.AspNetCore.Routing" />
-    <Using Include="Microsoft.EntityFrameworkCore" />
-    <Using Include="Microsoft.Extensions.DependencyInjection" />
-    <Using Include="Cms.Plugin.Sdk" />
-    <Using Include="Cms.Plugin.Sdk.Contracts" />
-    <Using Include="Cms.Plugin.Sdk.Data" />
-    <Using Include="Cms.Plugin.Sdk.Hooks" />
-    <Using Include="Cms.Plugin.Sdk.Jobs" />
-    <Using Include="Cms.Plugin.Sdk.Localization" />
-    <Using Include="Cms.Plugin.Sdk.Registry" />
-    <Using Include="Cms.Plugin.Sdk.Services" />
+${usingItems()}
   </ItemGroup>
 </Project>
 `);
-    if (feed) writeNugetConfig(path.join(root, "backend"), feed);
     write(path.join(root, "backend", `${cls}Plugin.cs`), pluginSource(name, slug, cls));
   }
 

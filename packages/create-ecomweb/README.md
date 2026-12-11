@@ -42,7 +42,7 @@ Có thể cài toàn cục để gõ ngắn hơn (`npm i -g @ecomcx/create-ecomw
 |---|---|
 | Node.js 20 trở lên | luôn luôn |
 | Docker | chỉ cho `env up` (CMS thử trên máy) |
-| .NET SDK | chỉ cho `test`, và cho `pack` plugin dạng dự án csproj (`--project`). Plugin một file C# thì CMS tự biên dịch khi cài, không cần .NET |
+| .NET SDK 10 | cho gợi ý code / `dotnet build` trên máy, `test`, và `pack` plugin dạng dự án (`--project`). Không có vẫn viết được plugin một file: CMS tự biên dịch khi cài, `check` báo lỗi |
 | CMS 1.35 trở lên | cho `login`, `clone`, `pull`, `push`, `dev --data` |
 
 ---
@@ -141,13 +141,15 @@ Theme mã (mặc định) sinh ra: `theme.json`, `layout.tsx`, `styles.css`, `ex
 
 #### `plugin "Tên" [--admin] [--frontend] [--tests] [--project] [--no-backend] [--dir x]`
 
-Tạo plugin mới, mặc định gồm `plugin.json` và **một file C#** (`<TenPlugin>.cs`); CMS tự biên dịch khi cài, không cần csproj hay .NET SDK.
+Tạo plugin mới, mặc định gồm `plugin.json` và **một file C#** (`<TenPlugin>.cs`); CMS tự biên dịch khi cài.
+
+**Gợi ý code trong IDE:** mọi plugin có phần C# được kèm `<TenPlugin>.csproj` (chỉ để IDE hiểu code — CMS không dùng, `pack` không đóng), `nuget.config` và kho gói `.ecomweb/nuget` chứa SDK C# (`Ecomweb.Plugin.Sdk`, `.Testing`, có tài liệu) đi kèm chính gói npm này. Mở thư mục bằng VS Code (C# Dev Kit, được gợi ý cài) hoặc Rider là có gợi ý code, mô tả khi rê chuột, gạch đỏ khi sai; `dotnet build` kiểm tra trên máy. Không cần token GitHub hay nuget.org. Nên commit cả `.ecomweb/nuget` để clone về là build được. SDK này chỉ là phần khai báo: lúc chạy plugin dùng bản của CMS đang chạy. `upgrade` đưa SDK C# lên bản đi kèm CLI mới.
 
 | Tham số | Ý nghĩa |
 |---|---|
 | `--admin` | thêm giao diện quản trị React riêng (`admin/src/index.tsx`), kèm trang settings và menu khai báo trong `plugin.json`. Chỉ cần khi các trang tự sinh (`[AdminList]`, settings) không đủ |
 | `--frontend` | thêm phần hiển thị trên website (`frontend/index.tsx`) |
-| `--tests` | thêm dự án test xUnit trong `tests/` (dùng `Cms.Plugin.Testing`) và `nuget.config` |
+| `--tests` | thêm dự án test xUnit trong `tests/` (dùng `Cms.Plugin.Testing`) |
 | `--project` | backend là **dự án csproj** (`backend/<Ten>.csproj`), dùng khi cần nhiều file hoặc thư viện NuGet. Khi `pack` cần .NET SDK |
 | `--no-backend` | không có backend C#. Phải kèm `--admin` hoặc `--frontend`, vì plugin cần ít nhất một phần |
 | `--dir <thư-mục>` | thư mục đích |

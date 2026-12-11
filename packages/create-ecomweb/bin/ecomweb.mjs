@@ -28,9 +28,10 @@ const HELP = `${c.bold("create-ecomweb")} — công cụ viết theme/plugin cho
 
   ${c.cyan('theme "Tên"')} [--parent default]      tạo theme (child theme với --parent; --blocks: dựng bằng khối, sửa trong Trình dựng)
   ${c.cyan('plugin "Tên"')} [--admin] [--frontend] [--tests]   tạo plugin: plugin.json + một file C# (CMS tự biên dịch)
-                                      --admin / --frontend: thêm giao diện React riêng · --project: dự án csproj · --no-backend
+                                      kèm .csproj + SDK C# để IDE gợi ý code (cần .NET 10 cho gợi ý / build trên máy)
+                                      --admin / --frontend: thêm giao diện React riêng · --project: dự án nhiều file · --no-backend
   ${c.cyan("validate")} [thư-mục]                  kiểm tra theme.json / plugin.json
-  ${c.cyan("upgrade")} [thư-mục]                   đưa project theme/plugin lên SDK mới nhất (@ecomcx/ecomweb-theme-sdk, @ecomcx/ecomweb-admin-sdk) rồi kiểm tra lại
+  ${c.cyan("upgrade")} [thư-mục]                   đưa project theme/plugin lên SDK mới nhất (theme-sdk, admin-sdk trên npm; SDK C# đi kèm CLI) rồi kiểm tra lại
   ${c.cyan("test")} [thư-mục]                      đóng gói + chạy test xUnit trong tests/ trên CMS thử (Cms.Plugin.Testing)
   ${c.cyan("check")} [thư-mục]                     chạy thử trên CMS: manifest, biên dịch, quét bảo mật (như khi cài / nộp Store)
   ${c.cyan("typecheck")} [thư-mục]                 kiểm tra kiểu TypeScript (deploy / push tự chạy; --skip-check để bỏ qua)
