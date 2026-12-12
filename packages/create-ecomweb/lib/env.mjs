@@ -12,9 +12,9 @@
 import { CLI } from "./npm.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
-import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_ENV_PORT, probePort } from "./env-ports.mjs";
 import { cmsFromStore } from "./store-cms.mjs";
 import { c, readJson, run, write } from "./util.mjs";
 
@@ -105,14 +105,6 @@ ${o.buildDir ? `    build: { context: ${JSON.stringify(o.buildDir)}, dockerfile:
 volumes: { pgdata: {}, storage: {}, secrets: {} }
 `;
 
-/** Cổng còn trống trên máy (Docker sẽ báo "port is already allocated" ở bước cuối, sau khi đã tạo container). */
-function portFree(port) {
-  return new Promise((resolve) => {
-    const srv = net.createServer().once("error", () => resolve(false)).once("listening", () => srv.close(() => resolve(true)));
-    srv.listen(port, "0.0.0.0");
-  });
-}
-
 async function waitFor(url, seconds) {
   const until = Date.now() + seconds * 1000;
   while (Date.now() < until) {
@@ -130,7 +122,7 @@ export async function env(action, args) {
   const dc = (...a) => run("docker", ["compose", "-f", path.join(dir, "docker-compose.yml"), ...a], { quiet: true });
 
   if (action === "up") {
-    const port = Number(args.port ?? saved?.port ?? 8080);
+    const port = Number(args.port ?? saved?.port ?? DEFAULT_ENV_PORT);
     const url = `http://localhost:${port}`;
     // Một image (--image / CMS_IMAGE); --api-image + --builder-image: CMS 1.24 trở về trước (mỗi vai trò một image)
     const one = args.image ?? process.env.CMS_IMAGE;
@@ -140,7 +132,7 @@ export async function env(action, args) {
     const buildDir = args.build ? path.resolve(args.build) : saved?.buildDir;
     const mounts = dev ? devMounts(args) : [];
     // Môi trường đang chạy dùng lại cổng của nó; môi trường mới thì cổng phải trống
-    if (!saved && !(await portFree(port))) throw new Error(`Cổng ${port} đang được dùng — chọn cổng khác: create-ecomweb env up --port ${port + 1}`);
+    if (!saved && (await probePort(port)) !== "free") throw new Error(`Cổng ${port} đang được dùng — chọn cổng khác: create-ecomweb env up --port ${port + 1}`);
     write(path.join(dir, "docker-compose.yml"), compose({ project, port, url, apiImage, builderImage, dev, buildDir, mounts }));
     write(path.join(dir, "Caddyfile"), asset("Caddyfile"));
     write(path.join(dir, "init-secrets.sh"), asset("init-secrets.sh"));
