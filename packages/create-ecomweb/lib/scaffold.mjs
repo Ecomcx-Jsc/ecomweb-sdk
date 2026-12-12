@@ -1,13 +1,14 @@
 import { ADMIN_SDK, CLI, THEME_SDK, VERSION } from "./npm.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { c, pascal, slugify, write } from "./util.mjs";
+import { pascal, slugify, write } from "./util.mjs";
 import { bundledSdkVersion, ensureProjectFeed, sdkReference, usingItems, writeEditorFiles, writeIdeProject, writeNugetConfig } from "./dotnet.mjs";
+import { ADMIN_TEST, THEME_TEST, scaffoldAdminTest, scaffoldBackendUnitTest, scaffoldCi, scaffoldThemeTests } from "./scaffold-tests.mjs";
 
 /** Bản Ecomweb.Plugin.Sdk / .Testing đi kèm gói npm này (thư mục dotnet/, lấy từ core cùng đợt phát hành). */
 export const pluginSdkVersion = () => bundledSdkVersion();
 
-export function scaffoldTheme(name, { parent, dir, blocks = false } = {}) {
+export function scaffoldTheme(name, { parent, dir, blocks = false, ci = false } = {}) {
   const slug = slugify(name);
   const root = path.resolve(dir ?? slug);
   if (fs.existsSync(root) && fs.readdirSync(root).length) throw new Error(`Thư mục ${root} đã tồn tại và không rỗng`);
@@ -37,9 +38,12 @@ export function scaffoldTheme(name, { parent, dir, blocks = false } = {}) {
   write(path.join(root, "package.json"), JSON.stringify({
     name: `ecomweb-theme-${slug}`, private: true, version: "1.0.0",
     description: "Thêm dependencies npm mà theme cần vào đây — Builder sẽ tự cài khi build.",
+    scripts: { test: `playwright test ${THEME_TEST}` },
     dependencies: {},
     devDependencies: {
       [THEME_SDK]: `^${VERSION}`,
+      "@playwright/test": "^1.56.1",
+      "@types/node": "^20",
       "@types/react": "^19",
       typescript: "5.9.3",
     },
@@ -183,7 +187,17 @@ export default definePlugin({
   },
 });
 `);
-  write(path.join(root, "README.md"), `# ${name}\n\nTheme cho Ecomweb.\n\n- \`npx ${CLI} validate\` — kiểm tra theme\n- \`npx ${CLI} pack\` — đóng gói thành zip để upload trong Giao diện › Thêm mới\n- \`npx ${CLI} dev --password ...\` — tự đóng gói và cài lên Ecomweb trên máy mỗi khi sửa file\n`);
+  write(path.join(root, "README.md"), `# ${name}
+
+Theme cho Ecomweb.
+
+- \`npx ${CLI} validate\` — kiểm tra theme
+- \`npx ${CLI} pack\` — đóng gói thành zip để upload trong Giao diện › Thêm mới
+- \`npx ${CLI} dev --password ...\` — tự đóng gói và cài lên Ecomweb trên máy mỗi khi sửa file
+- \`npm install\`, \`npx playwright install chromium\`, rồi \`npm test\` trên CMS đã kích hoạt theme. Đặt \`ECOMWEB_URL\` để dùng site khác môi trường \`env up\` mặc định và \`ECOMWEB_POST_PATH\` để dùng bài khác \`/chao-mung\`.
+`);
+  scaffoldThemeTests(root, ci);
+  if (ci) scaffoldCi(root, { theme: true });
   return { root, slug };
 }
 
@@ -273,6 +287,8 @@ public class Entry
     [MaxLength(2000), Display(Name = "Lời nhắn")] public string? Message { get; set; }
     [AdminOnly, Display(Name = "Đã xử lý")] public bool Done { get; set; }        // chỉ quản trị viên đặt
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public static string FormatContact(string? name, string? email) => $"{name} <{email}>";
 }
 
 public sealed class ${cls}Plugin : CmsPlugin
@@ -284,7 +300,7 @@ public sealed class ${cls}Plugin : CmsPlugin
         // Có bản ghi mới từ website → ghi log (đổi thành gửi email, gọi API… tuỳ ý)
         ctx.Hooks.On<PluginDataEvent>("${slug}:entries.created", (e, h) =>
         {
-            Console.WriteLine($"[${slug}] mới: {e.Item["name"]} <{e.Item["email"]}>");
+            Console.WriteLine($"[${slug}] mới: {Entry.FormatContact(e.Item["name"]?.ToString(), e.Item["email"]?.ToString())}");
             return Task.CompletedTask;
         });
 
@@ -311,6 +327,7 @@ function scaffoldTests(root, cls, slug) {
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="${cls}.Tests/**" />
     <PackageReference Include="Ecomweb.Plugin.Testing" Version="${pluginSdkVersion()}" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -358,7 +375,7 @@ public class ${cls}Tests : PluginTest
  * backend: "source" (mặc định) | "project" (dự án csproj, khi cần nhiều file + thư viện NuGet) | false.
  * admin / frontend: thêm giao diện React riêng — chỉ khi trang tự sinh ([AdminList], settings) không đủ.
  */
-export function scaffoldPlugin(name, { backend = "source", admin = false, frontend = false, tests = false, dir } = {}) {
+export function scaffoldPlugin(name, { backend = "source", admin = false, frontend = false, tests = false, ci = false, dir } = {}) {
   const slug = slugify(name);
   const cls = pascal(name) || "MyPlugin";
   const root = path.resolve(dir ?? slug);
@@ -394,7 +411,7 @@ export function scaffoldPlugin(name, { backend = "source", admin = false, fronte
     writeIdeProject(root, cls, pluginSdkVersion());   // chỉ cho IDE gợi ý code; CMS vẫn tự biên dịch file .cs
   }
   // Phần C#: SDK đi kèm gói npm → kho gói .ecomweb/nuget + nuget.config ở gốc (NuGet tìm lên thư mục cha cho backend/ và tests/)
-  if (backend || tests) {
+  if (backend) {
     ensureProjectFeed(root);
     writeNugetConfig(root, root);
     writeEditorFiles(root);
@@ -429,6 +446,7 @@ ${usingItems()}
     write(path.join(root, "admin", "src", "index.tsx"), `
 import { useState } from "react";
 import { Button, Card, Field, Input, PageHeader, api, createT, notify, registerMetaBox, registerPage, useApi } from "@ecomcx/ecomweb-admin-sdk";
+import { resolveGreeting } from "./greeting.mjs";
 
 /** Dịch theo khoá trong locales/*.json của plugin (namespace "${slug}"). */
 const t = createT("${slug}");
@@ -437,7 +455,7 @@ const t = createT("${slug}");
 function SettingsPage() {
   const { data, reload } = useApi<{ greeting: string }>("/admin/settings/plugins/${slug}/general");
   const [greeting, setGreeting] = useState<string | null>(null);
-  const value = greeting ?? data?.greeting ?? "";
+  const value = resolveGreeting(greeting, data?.greeting);
   return (
     <>
       <PageHeader title={t("menu.title")} description={t("page.description")} />
@@ -495,11 +513,12 @@ export default definePlugin({
     write(path.join(root, "package.json"), JSON.stringify({
       name: `ecomweb-plugin-${slug}`, private: true, version: "1.0.0",
       description: `Dependencies cho giao diện admin/frontend của plugin ${name}`,
+      ...(admin ? { scripts: { test: `node --test ${ADMIN_TEST}` } } : {}),
       dependencies: {},
       devDependencies: devDeps,
     }, null, 2) + "\n");
     write(path.join(root, "tsconfig.json"), JSON.stringify({
-      compilerOptions: { target: "ES2022", module: "esnext", moduleResolution: "bundler", jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: true },
+      compilerOptions: { target: "ES2022", module: "esnext", moduleResolution: "bundler", jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: true, ...(admin ? { allowJs: true } : {}) },
       include: ["admin/src/**/*", "frontend/**/*"],
     }, null, 2) + "\n");
   }
@@ -520,9 +539,13 @@ Lệnh (\`npx ${CLI} <lệnh>\`):
 - \`env up\` (một lần) rồi \`dev\` — cài lên CMS thử, sửa file là cài lại
 - \`check\` — chạy thử như khi cài / nộp Store: manifest, biên dịch, quét bảo mật
 - \`pack\` → \`dist/${slug}-1.0.0.zip\` · \`deploy --activate\` — cài lên CMS thật
+${backend ? `- \`dotnet test tests/${cls}.Tests/${cls}.Tests.csproj\` — test đơn vị backend\n` : ""}${admin ? `- \`npm test\` — test đơn vị admin\n` : ""}${tests && backend ? `- \`test\` — chạy cả test đơn vị và test tích hợp trên CMS thử (cần \`env up\` hoặc thông tin kết nối CMS)\n` : ""}
 ${backend === "source" ? `
 Trang quản trị: menu **${name}** · Form trên website: \`[cms-form plugin="${slug}" table="entries"]\`
 ` : ""}`);
   if (tests && backend) scaffoldTests(root, cls, slug);
+  if (backend) scaffoldBackendUnitTest(root, cls, backend);
+  if (admin) scaffoldAdminTest(root);
+  if (ci) scaffoldCi(root, { backend, admin, frontend, cls });
   return { root, slug };
 }
