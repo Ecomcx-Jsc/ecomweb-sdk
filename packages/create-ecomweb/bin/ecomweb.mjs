@@ -43,6 +43,7 @@ const HELP = `${c.bold("create-ecomweb")} — công cụ viết theme/plugin cho
   ${c.cyan("pack")} [thư-mục] [--out dist]         đóng gói → dist/<slug>-<version>.zip
   ${c.cyan("deploy")} [thư-mục] [--activate]       đóng gói + cài lên CMS (--url, --user, --password; --accept-permissions, --accept-risk)
   ${c.cyan("dev")} [thư-mục]                       tự đóng gói + cài lại mỗi khi sửa file
+  ${c.cyan("dev")} --hmr [--port 5294]             dev server cho admin của plugin: sửa admin/src là trang plugin trong admin dev (vite, :5293) tự tải lại, khỏi đóng gói + cài lại
   ${c.cyan("dev")} --data URL [--port 3000]        website chạy trên máy (Node, không Docker) với theme này, đọc dữ liệu thật của site (chỉ đọc)
   ${c.cyan("login")} --url URL --token cmsp_…      lưu token API của site (không qua mật khẩu/2FA)
   ${c.cyan("clone")} <slug> [thư-mục] [--plugin]   lấy mã nguồn theme (hoặc plugin) đang chạy trên site về máy
@@ -225,7 +226,14 @@ try {
       break;
     case "dev":
       if (args.data) await devData(dir, { url: String(args.data), port: Number(args.port ?? 3000), source: args.source, storeUrl: args.store ?? process.env.STORE_URL, publicKey: process.env.STORE_PUBLIC_KEY });
-      else await dev(dir);
+      else if (args.hmr) {
+        const { adminDevServer, enableSnippet, DEFAULT_HMR_PORT } = await import("../lib/admin-dev.mjs");
+        const s = await adminDevServer(dir, { port: Number(args.port ?? DEFAULT_HMR_PORT) });
+        console.log(c.green(`✓ Dev server admin của plugin ${s.slug}: http://localhost:${s.port}`));
+        console.log(`  Bật trong admin dev (cd core/admin && npm run dev -- --port 5293), dán vào Console của trình duyệt rồi Enter:`);
+        console.log(c.cyan(`  ${enableSnippet(s.slug, s.port)}`));
+        console.log(c.dim("  Tắt: localStorage.removeItem(\"ecomweb.devPlugins\"). Chỉ admin chạy bằng vite mới nạp — website thật không bao giờ. Ctrl+C để dừng."));
+      } else await dev(dir);
       break;
     case "env":
       await env(rest[0], args);

@@ -65,15 +65,13 @@ const cssInject = {
   },
 };
 
-/** name: "index" (trang quản trị) hoặc "login" (admin.loginEntry — nạp trên trang đăng nhập, vd ô captcha). */
-export async function buildAdmin(dir, outFile, name = "index") {
+/** Tuỳ chọn esbuild cho bundle admin của plugin — dùng chung cho đóng gói (`pack`) và dev server (`dev --hmr`). */
+export function adminBuildOptions(dir, name = "index") {
   const entry = [".tsx", ".ts", ".jsx", ".js"].map((ext) => path.join(dir, "admin", "src", name + ext)).find(fs.existsSync);
-  if (!entry) return false;
-  const esbuild = await import("esbuild");
+  if (!entry) return null;
   const { dir: sdk, ext } = adminSdkFiles();
-  await esbuild.build({
+  return {
     entryPoints: [entry],
-    outfile: outFile,
     bundle: true,
     format: "esm",
     platform: "browser",
@@ -92,7 +90,15 @@ export async function buildAdmin(dir, outFile, name = "index") {
       "@ecomcx/ecomweb-content": createRequire(import.meta.url).resolve("@ecomcx/ecomweb-content"),
     },
     logLevel: "warning",
-  });
+  };
+}
+
+/** name: "index" (trang quản trị) hoặc "login" (admin.loginEntry — nạp trên trang đăng nhập, vd ô captcha). */
+export async function buildAdmin(dir, outFile, name = "index") {
+  const options = adminBuildOptions(dir, name);
+  if (!options) return false;
+  const esbuild = await import("esbuild");
+  await esbuild.build({ ...options, outfile: outFile });
   return true;
 }
 
