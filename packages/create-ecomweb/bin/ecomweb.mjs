@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // create-ecomweb — tạo, kiểm tra, đóng gói và triển khai theme/plugin cho Ecomweb.
-//   create-ecomweb theme "Tên" [--parent default] [--blocks] [--dir x]
-//   create-ecomweb plugin "Tên" [--admin] [--frontend] [--project] [--no-backend] [--tests] [--dir x]
+//   create-ecomweb theme "Tên" [--parent default] [--blocks] [--ci] [--dir x]
+//   create-ecomweb plugin "Tên" [--admin] [--frontend] [--project] [--no-backend] [--tests] [--ci] [--dir x]
 //   create-ecomweb validate [thư-mục]
 //   create-ecomweb upgrade [thư-mục]
 //   create-ecomweb pack [thư-mục] [--out dist]
@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { c, parseArgs } from "../lib/util.mjs";
 import { scaffoldPlugin, scaffoldTheme } from "../lib/scaffold.mjs";
+import { ADMIN_TEST, THEME_TEST } from "../lib/scaffold-tests.mjs";
 import { validate } from "../lib/validate.mjs";
 import { upgrade } from "../lib/upgrade.mjs";
 import { pack } from "../lib/pack.mjs";
@@ -32,10 +33,11 @@ const HELP = `${c.bold("create-ecomweb")} — công cụ viết theme/plugin cho
   ${c.cyan('plugin "Tên"')} [--admin] [--frontend] [--tests]   tạo plugin: plugin.json + một file C# (CMS tự biên dịch)
                                       kèm .csproj + SDK C# để IDE gợi ý code (cần .NET 10 cho gợi ý / build trên máy)
                                       --admin / --frontend: thêm giao diện React riêng · --project: dự án nhiều file · --no-backend
+                                      --ci: tạo workflow GitHub Actions cho theme hoặc plugin
   ${c.cyan("validate")} [thư-mục]                  kiểm tra theme.json / plugin.json
   ${c.cyan("doctor")} [--json]                       kiểm tra máy trước khi cài CMS hoặc làm theme/plugin
   ${c.cyan("upgrade")} [thư-mục]                   đưa project theme/plugin lên SDK mới nhất (theme-sdk, admin-sdk trên npm; SDK C# đi kèm CLI) rồi kiểm tra lại
-  ${c.cyan("test")} [thư-mục]                      đóng gói + chạy test xUnit trong tests/ trên CMS thử (Cms.Plugin.Testing)
+  ${c.cyan("test")} [thư-mục]                      chạy Playwright cho theme, test đơn vị và test tích hợp (nếu có) cho plugin
   ${c.cyan("check")} [thư-mục]                     chạy thử trên CMS: manifest, biên dịch, quét bảo mật (như khi cài / nộp Store)
   ${c.cyan("typecheck")} [thư-mục]                 kiểm tra kiểu TypeScript (deploy / push tự chạy; --skip-check để bỏ qua)
   ${c.cyan("pack")} [thư-mục] [--out dist]         đóng gói → dist/<slug>-<version>.zip
@@ -121,8 +123,8 @@ try {
       const name = rest[0];
       if (!name) throw new Error(`Thiếu tên: create-ecomweb ${cmd} "Tên ${cmd}"`);
       const { root } = cmd === "theme"
-        ? scaffoldTheme(name, { parent: args.parent, dir: args.dir, blocks: !!args.blocks })
-        : scaffoldPlugin(name, { backend: args["no-backend"] ? false : args.project ? "project" : "source", admin: !!args.admin, frontend: !!args.frontend, tests: !!args.tests, dir: args.dir });
+        ? scaffoldTheme(name, { parent: args.parent, dir: args.dir, blocks: !!args.blocks, ci: !!args.ci })
+        : scaffoldPlugin(name, { backend: args["no-backend"] ? false : args.project ? "project" : "source", admin: !!args.admin, frontend: !!args.frontend, tests: !!args.tests, dir: args.dir, ci: !!args.ci });
       console.log(c.green(`✓ Đã tạo ${cmd} ở ${path.relative(process.cwd(), root)}`));
       console.log(c.dim(`  cd ${path.relative(process.cwd(), root)} && npx ${CLI} dev`));
       break;
@@ -182,17 +184,40 @@ try {
       break;
     }
     case "test": {
-      // Đóng gói → chạy dotnet test cho tests/*.csproj (Cms.Plugin.Testing cài gói lên CMS thử một lần rồi chạy test)
+      const { spawnSync } = await import("node:child_process");
+      const runTest = (command, argv, options) => {
+        const r = spawnSync(command, argv, { stdio: "inherit", ...options });
+        if (r.error) throw r.error;
+        if (r.status !== 0) process.exitCode = r.status ?? 1;
+        return r.status === 0;
+      };
+
+      if (fs.existsSync(path.join(dir, "theme.json")) && fs.existsSync(path.join(dir, THEME_TEST))) {
+        const playwright = path.join(dir, "node_modules", "@playwright", "test", "cli.js");
+        if (!fs.existsSync(playwright)) throw new Error("Chưa cài Playwright — chạy npm install trong thư mục theme");
+        runTest(process.execPath, [playwright, "test", THEME_TEST], { cwd: dir });
+        break;
+      }
+
       const testsDir = path.join(dir, "tests");
-      if (!fs.existsSync(testsDir) || !fs.readdirSync(testsDir).some((f) => f.endsWith(".csproj")))
-        throw new Error("Không thấy tests/*.csproj — tạo bằng: create-ecomweb plugin \"Tên\" --tests (hoặc xem tài liệu Cms.Plugin.Testing)");
+      const entries = fs.existsSync(testsDir) ? fs.readdirSync(testsDir, { withFileTypes: true }) : [];
+      const unitProjects = entries.filter((e) => e.isDirectory() && e.name.endsWith(".Tests"))
+        .map((e) => path.join(testsDir, e.name, `${e.name}.csproj`)).filter(fs.existsSync);
+      const adminTest = fs.existsSync(path.join(dir, ADMIN_TEST));
+      const integrationTest = entries.some((e) => e.name.endsWith(".csproj"));
+      if (!unitProjects.length && !adminTest && !integrationTest)
+        throw new Error("Không thấy test trong tests/ — xem mục Test cho theme / plugin trong README của create-ecomweb");
+
+      if (unitProjects.some((project) => !runTest("dotnet", ["test", project, "--nologo"], { cwd: dir }))) break;
+      if (adminTest && !runTest(process.execPath, ["--test", ADMIN_TEST], { cwd: dir })) break;
+      if (!integrationTest) break;
+
+      // Cms.Plugin.Testing cài gói lên CMS thử rồi chạy các dự án tests/*.csproj như trước.
       const pkg = await packAndReport(dir);
       const conn = connection();
       const env = { ...process.env, CMS_TEST_PACKAGE: path.resolve(pkg.zipPath), CMS_TEST_SLUG: pkg.manifest.slug,
         ...(conn.url ? { CMS_URL: conn.url } : {}), ...(conn.user ? { CMS_USER: conn.user } : {}), ...(conn.password ? { CMS_PASSWORD: conn.password } : {}) };
-      const { spawnSync } = await import("node:child_process");
-      const r = spawnSync("dotnet", ["test", testsDir, "--nologo"], { stdio: "inherit", env });
-      if (r.status !== 0) process.exitCode = r.status ?? 1;
+      runTest("dotnet", ["test", testsDir, "--nologo"], { env });
       break;
     }
     case "check":
