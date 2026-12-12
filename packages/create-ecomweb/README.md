@@ -115,7 +115,7 @@ create-ecomweb plugin "Đánh giá sản phẩm" --admin --frontend --tests
 cd danh-gia-san-pham
 create-ecomweb validate
 create-ecomweb check                          # chạy thử quy trình cài và quét bảo mật trên CMS, không cài thật
-create-ecomweb test                           # chạy test xUnit trong tests/
+create-ecomweb test                           # chạy test đơn vị và test tích hợp trong tests/
 create-ecomweb dev                            # tự đóng gói và cài lại mỗi khi lưu file
 create-ecomweb pack                           # zip để nộp Store hoặc cài tay
 ```
@@ -128,7 +128,7 @@ Cú pháp chung: `create-ecomweb <lệnh> [thư-mục] [--tham-số]`. `[thư-m�
 
 ### Tạo mới: `theme`, `plugin`
 
-#### `theme "Tên" [--parent default] [--blocks] [--dir x]`
+#### `theme "Tên" [--parent default] [--blocks] [--ci] [--dir x]`
 
 Tạo theme mới. Slug sinh từ tên (bỏ dấu, chữ thường, gạch ngang). Thư mục đích mặc định là `./<slug>`; nếu đã tồn tại và không rỗng thì lệnh dừng.
 
@@ -136,11 +136,12 @@ Tạo theme mới. Slug sinh từ tên (bỏ dấu, chữ thường, gạch ngan
 |---|---|
 | `--parent <slug>` | tạo **child theme** kế thừa theme cha (ví dụ `--parent default`): chỉ sinh vài file ghi đè như `templates/home.tsx`, phần còn lại lấy từ theme cha |
 | `--blocks` | theme dựng bằng **khối**: giao diện nằm ở `parts/*.json` và `templates/*.json`, chỉnh trong Trình dựng (Builder) của trang quản trị, không cần viết React |
+| `--ci` | tạo workflow GitHub Actions trong `.github/workflows/ci.yml` |
 | `--dir <thư-mục>` | tạo ở thư mục khác thay vì `./<slug>` |
 
-Theme mã (mặc định) sinh ra: `theme.json`, `layout.tsx`, `styles.css`, `extend.tsx` (nơi đăng ký shortcode, widget, slot), `templates/` (`index`, `single`, `404`, `home`), `locales/` (vi, en), `package.json`, `tsconfig.json`, `README.md`. Theme `--blocks` sinh thêm `parts/header.json`, `parts/footer.json` và `templates/` (`index`, `archive`, `single`, `page`, `404`) dạng JSON.
+Theme mã (mặc định) sinh ra: `theme.json`, `layout.tsx`, `styles.css`, `extend.tsx` (nơi đăng ký shortcode, widget, slot), `templates/` (`index`, `single`, `404`, `home`), `locales/` (vi, en), `package.json`, `tsconfig.json`, `tests/smoke.spec.ts`, `.ecomwebignore`, `README.md`. Theme `--blocks` sinh thêm `parts/header.json`, `parts/footer.json` và `templates/` (`index`, `archive`, `single`, `page`, `404`) dạng JSON.
 
-#### `plugin "Tên" [--admin] [--frontend] [--tests] [--project] [--no-backend] [--dir x]`
+#### `plugin "Tên" [--admin] [--frontend] [--tests] [--project] [--no-backend] [--ci] [--dir x]`
 
 Tạo plugin mới, mặc định gồm `plugin.json` và **một file C#** (`<TenPlugin>.cs`); CMS tự biên dịch khi cài.
 
@@ -150,9 +151,10 @@ Tạo plugin mới, mặc định gồm `plugin.json` và **một file C#** (`<T
 |---|---|
 | `--admin` | thêm giao diện quản trị React riêng (`admin/src/index.tsx`), kèm trang settings và menu khai báo trong `plugin.json`. Chỉ cần khi các trang tự sinh (`[AdminList]`, settings) không đủ |
 | `--frontend` | thêm phần hiển thị trên website (`frontend/index.tsx`) |
-| `--tests` | thêm dự án test xUnit trong `tests/` (dùng `Cms.Plugin.Testing`) |
+| `--tests` | thêm dự án xUnit tích hợp với CMS trong `tests/` cho plugin có backend (dùng `Cms.Plugin.Testing`) |
 | `--project` | backend là **dự án csproj** (`backend/<Ten>.csproj`), dùng khi cần nhiều file hoặc thư viện NuGet. Khi `pack` cần .NET SDK |
 | `--no-backend` | không có backend C#. Phải kèm `--admin` hoặc `--frontend`, vì plugin cần ít nhất một phần |
+| `--ci` | tạo workflow GitHub Actions trong `.github/workflows/ci.yml` |
 | `--dir <thư-mục>` | thư mục đích |
 
 Sinh ra thêm: `locales/` (vi, en), `package.json` và `tsconfig.json` (khi có `--admin` hoặc `--frontend`), `README.md`.
@@ -180,9 +182,16 @@ Kiểm tra **không cần mạng** trên `theme.json` hoặc `plugin.json`: tên
 
 Đóng gói rồi gửi lên CMS để **chạy thử quy trình cài mà không cài**: kiểm manifest, biên dịch mã C#, quét bảo mật, giống hệt khi cài thật và khi nộp Store. In lỗi biên dịch, kết quả quét (`safe`, `warning`, `dangerous`, `blocked`) và từng phát hiện. Kết thúc thành công nếu gói cài được mà không cần xác nhận rủi ro. Cần kết nối tới một CMS (xem [Kết nối](#kết-nối-tới-một-site)). Với theme dùng `validate`, rồi `deploy`.
 
-#### `test [thư-mục]` (plugin)
+#### `test [thư-mục]`
 
-Đóng gói, rồi chạy `dotnet test` cho dự án trong `tests/`; thư viện `Cms.Plugin.Testing` cài gói lên một CMS thử rồi chạy các test. Cần .NET SDK. CMS được chọn theo [thông tin kết nối](#kết-nối-tới-một-site), ví dụ môi trường `env up`. Lệnh truyền cho test các biến `CMS_TEST_PACKAGE` (đường dẫn zip), `CMS_TEST_SLUG`, và `CMS_URL`, `CMS_USER`, `CMS_PASSWORD` nếu có. Không có `tests/*.csproj` thì báo lỗi và gợi ý tạo bằng `plugin "Tên" --tests`.
+Chạy các bộ test có trong thư mục dự án. Với dự án plugin cũ có `tests/*.csproj`, lệnh vẫn đóng gói rồi chạy `dotnet test` như trước. Thư viện `Cms.Plugin.Testing` cài gói lên môi trường thử theo thông tin kết nối CMS. Lệnh truyền `CMS_TEST_PACKAGE` (đường dẫn zip), `CMS_TEST_SLUG`, và `CMS_URL`, `CMS_USER`, `CMS_PASSWORD` nếu có. [Kết nối tới một site](#kết-nối-tới-một-site)
+
+### Test cho theme / plugin
+
+- **Theme.** Chạy `npm install`, `npx playwright install chromium` rồi `npm test` hoặc `create-ecomweb test` trên CMS đã kích hoạt theme. Smoke test kiểm tra mã HTTP 200 của trang chủ và một bài viết, mã 404 của trang thiếu, cùng tiêu đề HTML của cả ba. URL mặc định là `http://localhost:8080` của `env up`. Đặt `ECOMWEB_URL` nếu dùng URL hoặc cổng khác và `ECOMWEB_POST_PATH` nếu bài mẫu dùng đường dẫn khác `/chao-mung`, chẳng hạn `/hello-world` cho site tiếng Anh. Playwright là devDependency của theme.
+- **Plugin có backend.** Dùng .NET 10 để chạy `dotnet test tests/<Tên>.Tests/<Tên>.Tests.csproj`. Test xUnit tham chiếu dự án plugin và kiểm tra hàm định dạng thông tin liên hệ. `--tests` tạo thêm bộ test tích hợp trong `tests/*.csproj`. Khi có cả hai, `create-ecomweb test` chạy test đơn vị trước rồi đóng gói và chạy test tích hợp trên CMS thử.
+- **Plugin có admin.** Chạy `npm test` hoặc `node --test tests/admin.test.mjs` để kiểm tra cách trang cài đặt chọn lời chào. `create-ecomweb test` cũng chạy bộ test này nếu có. Plugin chỉ có frontend chưa có test mẫu.
+- **GitHub Actions.** Thêm `--ci` khi tạo dự án để sinh workflow chạy `validate`, `typecheck`, các test đơn vị có sẵn và `pack`. Với theme, đặt biến Actions `ECOMWEB_URL` trỏ đến CMS mà runner truy cập được để cài Chromium và chạy Playwright. Có thể đặt thêm `ECOMWEB_POST_PATH` trong Actions. Workflow plugin chạy test đơn vị cục bộ, kể cả khi scaffold với `--tests`. Mặc định scaffold không tạo workflow.
 
 ### Đóng gói và cài: `pack`, `deploy`, `dev`
 
@@ -307,6 +316,7 @@ create-ecomweb upgrade [thư-mục]
 | `CMS_URL` | địa chỉ site, mặc định `http://localhost:5100` |
 | `CMS_TOKEN` | token API (`cmsp_…`) |
 | `CMS_USER`, `CMS_PASSWORD` | tài khoản và mật khẩu (không dùng được khi bật 2FA) |
+| `ECOMWEB_URL`, `ECOMWEB_POST_PATH` | URL CMS và đường dẫn bài viết cho smoke test Playwright của theme |
 | `CMS_IMAGE`, `CMS_API_IMAGE`, `CMS_BUILDER_IMAGE` | image CMS cho `env up` |
 | `STORE_URL`, `STORE_PUBLIC_KEY` | Store khác cho `env up` và `dev --data` |
 | `ECOMWEB_CONFIG_DIR` | đổi thư mục lưu token (mặc định `~/.config/ecomweb`) |
@@ -356,7 +366,7 @@ docs/mockup-*.png
 | `Không kéo được image CMS` | thử `--image …`, hoặc `--build <thư-mục-mã-nguồn>`, hoặc kiểm tra mạng tới Store |
 | `Không gọi được …/api/health` | sai địa chỉ site khi `dev --data` |
 | `Build thất bại — website vẫn chạy bản trước` | đọc log in ra; theme hoặc plugin lỗi không làm hỏng website đang chạy |
-| `Không thấy tests/*.csproj` | tạo plugin bằng `--tests` hoặc thêm dự án test theo tài liệu `Cms.Plugin.Testing` |
+| `Không thấy test trong tests/` | xem cách chạy và bố trí file trong mục [Test cho theme / plugin](#test-cho-theme--plugin) |
 
 ---
 
