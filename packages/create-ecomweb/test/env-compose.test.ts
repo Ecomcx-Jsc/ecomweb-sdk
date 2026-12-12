@@ -47,7 +47,10 @@ test(".env cho file chung: dự án, image, cổng, URL, dev", () => {
   assert.match(env, /^HTTP_PORT=8090$/m);
   assert.match(env, /^SITE_URL=http:\/\/localhost:8090$/m);
   assert.match(env, /^BUILDER_DEV_SERVER=1$/m);
+  assert.match(env, /^BUILDER_MODE=dev$/m);  // theme/plugin gắn vào → builder chế độ dev
   assert.match(sharedEnv({ project: "p", image: "i", port: 1, url: "u", dev: false }), /^BUILDER_DEV_SERVER=0$/m);
+  // không --dev: build thật (image mặc định prod); dev ghi vào /app/frontend chỉ đọc → website không build được
+  assert.match(sharedEnv({ project: "p", image: "i", port: 1, url: "u", dev: false }), /^BUILDER_MODE=prod$/m);
 });
 
 test("file phủ: chỉ có mount (builder) hoặc build (api); không có gì thì không sinh", () => {

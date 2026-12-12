@@ -38,7 +38,7 @@ const catFromImage = (image) => run("docker", ["run", "--rm", "--pull", "never",
 
 /** .env cạnh file chung: biến của dev.yml. Giá trị dạng chuỗi một dòng, không có dấu nháy (cổng, URL, tên image, tên dự án). */
 export function sharedEnv({ project, image, port, url, dev }) {
-  return `# Sinh bởi create-ecomweb env up — biến của ${SHARED_COMPOSE} (core)\nCOMPOSE_PROJECT_NAME=${project}\nCMS_IMAGE=${image}\nHTTP_PORT=${port}\nSITE_URL=${url}\nBUILDER_DEV_SERVER=${dev ? 1 : 0}\n`;
+  return `# Sinh bởi create-ecomweb env up — biến của ${SHARED_COMPOSE} (core)\nCOMPOSE_PROJECT_NAME=${project}\nCMS_IMAGE=${image}\nHTTP_PORT=${port}\nSITE_URL=${url}\nBUILDER_MODE=${dev ? "dev" : "prod"}\nBUILDER_DEV_SERVER=${dev ? 1 : 0}\n`;
 }
 
 /** File phủ: theme/plugin gắn vào Builder (chỉ đọc) và, khi build từ mã nguồn, build context cho image. null khi không có gì để phủ. */
