@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
+import { installDoctor, printDoctor } from "./doctor.mjs";
 import { builtFromStore, recentReleases } from "./store-cms.mjs";
 import { c, run } from "./util.mjs";
 
@@ -57,7 +58,7 @@ export async function pickVersion(rl, list, say = console.log) {
 }
 
 /** Hỏi khi chạy không tuỳ chọn: cách cài (bắt buộc), tên miền (bỏ qua được — đặt sau ở Cài đặt › Chung) và phiên bản. */
-async function ask(args, list) {
+async function ask(args, list, preflight) {
   if (!process.stdin.isTTY) throw new Error("Chọn cách cài: ecomweb install --docker (Docker) hoặc --systemd (cài thẳng lên Linux, không Docker)");
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
@@ -72,8 +73,10 @@ async function ask(args, list) {
       if (!a) break;
       if (isDomain(a)) domain = a; else console.log("Tên miền chưa đúng (vd shop.example.com)");
     }
-    const version = typeof args.version === "string" ? undefined : await pickVersion(rl, list);
-    return { mode, domain, version };
+    const selected = { ...args, [mode]: true, ...(domain ? { domain } : {}) };
+    await preflight(selected);
+    if (typeof args.version !== "string") selected.version = await pickVersion(rl, list);
+    return selected;
   } finally { rl.close(); }
 }
 
@@ -83,22 +86,28 @@ export const isDomain = (d) => /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])
 /** Store và khoá công khai theo tuỳ chọn / biến môi trường (dùng chung cho câu hỏi phiên bản và lúc tải gói). */
 const storeOf = (args) => ({ storeUrl: args.store ?? process.env.STORE_URL, publicKey: args["store-key"] ? fs.readFileSync(String(args["store-key"]), "utf8") : process.env.STORE_PUBLIC_KEY });
 
-export async function install(args, list = () => recentReleases(storeOf(args))) {
-  if (args.docker && args.systemd) throw new Error("Chọn một: --docker hoặc --systemd");
-  if (process.platform === "win32") throw new Error("Windows: mở Ubuntu (WSL2, đã bật tích hợp Docker Desktop) rồi chạy lệnh này trong đó — xem docs/deploy-windows.md");
-  // Thiếu cách cài → hỏi (kèm tên miền); có sẵn thì không hỏi gì (chạy được trong script / cloud-init)
-  if (!args.docker && !args.systemd) { const a = await ask(args, list); args = { ...args, [a.mode]: true, ...(a.domain ? { domain: a.domain } : {}), ...(a.version ? { version: a.version } : {}) }; }
+async function checkInstall(args, options) {
   if (typeof args.domain === "string" && !isDomain(args.domain.toLowerCase())) throw new Error(`--domain: tên miền chưa đúng (${args.domain}) — vd shop.example.com`);
-  const mode = args.docker ? "docker" : "systemd";
-  if (mode === "systemd" && process.platform !== "linux") throw new Error("Cài thẳng (systemd) chỉ có trên Linux — trên máy này dùng --docker");
+  if (args.systemd && process.platform !== "linux") throw new Error("Cài thẳng (systemd) chỉ có trên Linux — trên máy này dùng --docker");
 
-  const log = (m) => console.log(m);
   // --store-key: file khoá công khai (PEM) của Store riêng — giống deploy/baremetal/install.sh
   if (args.store && typeof args["store-key"] !== "string") throw new Error("--store cần --store-key <file khoá công khai PEM, lấy ở <Store>/api/public-key>");
-  if (args.store && mode === "docker") throw new Error("Store riêng với Docker: cài như thường rồi đặt STORE_URL, STORE_PUBLIC_KEY trong .env (xem .env.prod.example)");
+  if (args.store && args.docker) throw new Error("Store riêng với Docker: cài như thường rồi đặt STORE_URL, STORE_PUBLIC_KEY trong .env (xem .env.prod.example)");
+  const report = await installDoctor(args, options);
+  printDoctor(report, { problemsOnly: true });
+  if (report.exitCode) throw new Error("Hãy sửa các mục ✗ ở trên rồi chạy lại ecomweb install");
+}
+
+export async function install(args, list = () => recentReleases(storeOf(args)), doctorOptions) {
+  if (args.docker && args.systemd) throw new Error("Chọn một: --docker hoặc --systemd");
+  if (process.platform === "win32") throw new Error("Windows: mở Ubuntu (WSL2, đã bật tích hợp Docker Desktop) rồi chạy lệnh này trong đó — xem docs/deploy-windows.md");
+  // Chạy kiểm tra trước cả câu hỏi phiên bản (câu hỏi đó cần gọi Store).
+  if (!args.docker && !args.systemd) args = await ask(args, list, (selected) => checkInstall(selected, doctorOptions));
+  else await checkInstall(args, doctorOptions);
+  const log = (m) => console.log(m);
   const store = { ...storeOf(args), version: typeof args.version === "string" ? args.version : undefined, log };
 
-  if (mode === "systemd") {
+  if (args.systemd) {
     // Gói giải nén ra thư mục tạm; deploy/baremetal/install.sh tự chép bản vào /opt/ecomweb/releases/<bản>
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ecomweb-install-"));
     const { version, dir } = await builtFromStore(tmp, store);

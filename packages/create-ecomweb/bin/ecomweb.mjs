@@ -8,7 +8,8 @@
 //   create-ecomweb deploy [thư-mục] [--url …] [--user …] [--password …] [--activate]
 //   create-ecomweb dev [thư-mục] [--url …] [--user …] [--password …]   (tự đóng gói + cài lại khi sửa file)
 //   create-ecomweb env up | status | down [--purge]
-import { CLI } from "../lib/npm.mjs";
+//   create-ecomweb doctor [--json]
+import { CLI, NODE_ENGINE } from "../lib/npm.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { c, parseArgs } from "../lib/util.mjs";
@@ -19,6 +20,7 @@ import { pack } from "../lib/pack.mjs";
 import { check, deploy } from "../lib/deploy.mjs";
 import { env, findEnv } from "../lib/env.mjs";
 import { install } from "../lib/install.mjs";
+import { doctor, printDoctor } from "../lib/doctor.mjs";
 import { connect, saveToken, verify } from "../lib/auth.mjs";
 import { afterPush, clone, pull, pushGuard } from "../lib/remote.mjs";
 import { devData } from "../lib/site.mjs";
@@ -31,6 +33,7 @@ const HELP = `${c.bold("create-ecomweb")} — công cụ viết theme/plugin cho
                                       kèm .csproj + SDK C# để IDE gợi ý code (cần .NET 10 cho gợi ý / build trên máy)
                                       --admin / --frontend: thêm giao diện React riêng · --project: dự án nhiều file · --no-backend
   ${c.cyan("validate")} [thư-mục]                  kiểm tra theme.json / plugin.json
+  ${c.cyan("doctor")} [--json]                       kiểm tra máy trước khi cài CMS hoặc làm theme/plugin
   ${c.cyan("upgrade")} [thư-mục]                   đưa project theme/plugin lên SDK mới nhất (theme-sdk, admin-sdk trên npm; SDK C# đi kèm CLI) rồi kiểm tra lại
   ${c.cyan("test")} [thư-mục]                      đóng gói + chạy test xUnit trong tests/ trên CMS thử (Cms.Plugin.Testing)
   ${c.cyan("check")} [thư-mục]                     chạy thử trên CMS: manifest, biên dịch, quét bảo mật (như khi cài / nộp Store)
@@ -127,6 +130,13 @@ try {
     case "validate":
       if (!report(validate(dir), dir)) process.exit(1);
       break;
+    case "doctor": {
+      const report = await doctor({ nodeEngine: NODE_ENGINE });
+      if (args.json) console.log(JSON.stringify(report, null, 2));
+      else printDoctor(report);
+      process.exitCode = report.exitCode;
+      break;
+    }
     case "upgrade":
       // Project tạo từ trước: lên SDK mới nhất rồi kiểm tra lại (validate báo API cũ / khai báo cần CMS mới hơn)
       await upgrade(dir);

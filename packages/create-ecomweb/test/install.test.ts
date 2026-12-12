@@ -77,3 +77,17 @@ test("hỏi phiên bản: Store lỗi / trả danh sách rỗng thì dùng bản
 test("hỏi phiên bản: dòng không có ngày vẫn đúng", () => {
   assert.equal(versionLine({ version: "1.0.0", publishedAt: null, security: false }, 1), "  2) 1.0.0");
 });
+
+test("install: Docker chưa sẵn sàng thì in cách sửa và dừng trước khi gọi Store", async (t) => {
+  if (process.platform === "win32") return;
+  const fetch = t.mock.method(globalThis, "fetch", () => { throw new Error("Đã gọi Store"); });
+  const log = t.mock.method(console, "log", () => {});
+  await assert.rejects(install({ _: [], docker: true }, undefined, {
+    platform: "darwin", totalMemory: 8 * 1024 ** 3,
+    run: async () => ({ ok: false, stdout: "", stderr: "", code: "ENOENT" }),
+    port: async () => "free",
+  }), /Hãy sửa các mục ✗/);
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(log.mock.callCount(), 1);
+  assert.match(String(log.mock.calls[0].arguments[0]), /✗ Không tìm thấy lệnh docker.*mac-install/);
+});

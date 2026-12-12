@@ -9,6 +9,7 @@ Gõ `create-ecomweb` (hoặc `ecomweb`) không kèm lệnh con để xem trợ g
 - [Các quy trình thường dùng](#các-quy-trình-thường-dùng)
 - [Tham chiếu lệnh](#tham-chiếu-lệnh)
   - [Tạo mới: `theme`, `plugin`](#tạo-mới-theme-plugin)
+  - [Kiểm tra máy: `doctor`](#kiểm-tra-máy-doctor)
   - [Kiểm tra: `validate`, `check`, `test`](#kiểm-tra-validate-check-test)
   - [Đóng gói và cài: `pack`, `deploy`, `dev`](#đóng-gói-và-cài-pack-deploy-dev)
   - [Làm việc với theme đang chạy trên site: `login`, `clone`, `pull`, `push`](#làm-việc-với-theme-đang-chạy-trên-site-login-clone-pull-push)
@@ -41,7 +42,7 @@ Có thể cài toàn cục để gõ ngắn hơn (`npm i -g @ecomcx/create-ecomw
 | Cần có | Khi nào |
 |---|---|
 | Node.js 20 trở lên | luôn luôn |
-| Docker | chỉ cho `env up` (CMS thử trên máy) |
+| Docker và Docker Compose v2 trở lên | cho `env up` (CMS thử trên máy) hoặc `install --docker` |
 | .NET SDK 10 | cho gợi ý code / `dotnet build` trên máy, `test`, và `pack` plugin dạng dự án (`--project`). Không có vẫn viết được plugin một file: CMS tự biên dịch khi cài, `check` báo lỗi |
 | CMS 1.35 trở lên | cho `login`, `clone`, `pull`, `push`, `dev --data` |
 
@@ -155,6 +156,19 @@ Tạo plugin mới, mặc định gồm `plugin.json` và **một file C#** (`<T
 | `--dir <thư-mục>` | thư mục đích |
 
 Sinh ra thêm: `locales/` (vi, en), `package.json` và `tsconfig.json` (khi có `--admin` hoặc `--frontend`), `README.md`.
+
+### Kiểm tra máy: `doctor`
+
+```bash
+npx @ecomcx/create-ecomweb doctor
+npx @ecomcx/create-ecomweb doctor --json
+```
+
+Chạy trước khi cài CMS hoặc trong thư mục theme/plugin đang làm. Lệnh hỗ trợ Linux, macOS và Windows 10/11, chạy bằng tài khoản thường và chỉ đọc thông tin cần kiểm tra. Lệnh kiểm tra Node.js, Docker/Compose, RAM, đĩa chứa dữ liệu Docker, các cổng TCP 80/443 và cổng mặc định của `env up`, cùng kết nối tới Store và registry npm. Trong thư mục dự án, lệnh tóm tắt `validate` và kiểm tra .NET SDK nếu plugin có `backend/*.csproj`.
+
+`✓` là đạt, `!` là cảnh báo, `✗` là mục phải sửa. Cảnh báo và lỗi đi kèm cách xử lý. `--json` in một đối tượng có `checks` và `exitCode`. Từng mục có `id`, `status` (`ok`, `warn`, `fail`), `message` và `fix` khi có hướng dẫn xử lý. Cả hai chế độ trả mã thoát 1 nếu có mục `✗`, còn lại trả 0.
+
+`install` dùng chung phần kiểm tra RAM và các cổng cần cho kiểu cài. Khi dùng `--docker`, lệnh kiểm tra thêm Docker, Compose và đĩa Docker. Lệnh in cảnh báo và dừng nếu phải sửa lỗi, trước khi hỏi phiên bản từ Store hay tải gói.
 
 ### Kiểm tra: `validate`, `check`, `test`
 
