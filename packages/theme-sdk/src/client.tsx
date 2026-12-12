@@ -8,7 +8,8 @@ import { usePathname, useRouter } from "next/navigation";
 import NextLink, { useLinkStatus } from "next/link";
 import NextForm from "next/form";
 import { cx, formatDate } from "./utils";
-import type { Comment, CommentPage } from "./types";
+import type { components } from "./generated/public-api";
+import type { Comment, CommentPage, Language } from "./types";
 import type { AnchorHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { createFetchKit, isFetchKitError } from "next-fetch-kit";
 import { emit } from "./browser";
@@ -212,7 +213,7 @@ export function CommentForm({ postId, parentId, labels, fields }: { postId: numb
     const fd = new FormData(form);
     setState("sending");
     try {
-      const { data } = await browserApi.post<{ status: string }>("/comments", {
+      const { data } = await browserApi.post<Pick<Comment, "status">>("/comments", {
         body: {
           postId, parentId,
           authorName: fd.get("authorName"), authorEmail: fd.get("authorEmail"),
@@ -312,7 +313,7 @@ export function PostPasswordForm({ postId, labels }: { postId: number; labels: {
   );
 }
 
-type Lang = { code: string; name: string; flag?: string };
+type Lang = Pick<Language, "code" | "name" | "flag">;
 
 /** Phần client của LanguageSwitcher: lấy link bản dịch từ <link rel="alternate" hreflang> do metadata của trang sinh ra. */
 export function LanguageSwitcherClient({ languages, current, defaultLocale, label, className, variant }: {
@@ -571,7 +572,8 @@ export function FormBlockClient({ formId, source, successMessage, labels, button
     try {
       const res = await fetch("/api/cms/forms", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ formId, source, fields, hp: String(data.get("_hp") ?? ""), ms: Date.now() - started.current, page: location.pathname, extra: extraFields(data) }) });
-      const json = await res.json().catch(() => ({}));
+      const json: Partial<components["schemas"]["FormSubmissionResult"]> & { title?: string; errors?: Record<string, string[]> } =
+        await res.json().catch(() => ({}));
       if (!res.ok) { showErrors(form, json.errors ?? {}); setState({ status: "error", message: json.title ?? labels.error }); return; }
       form.reset();
       // 1.26: chuyển trang sau khi gửi (máy chủ chỉ trả đường dẫn trong site hoặc http(s))

@@ -396,7 +396,7 @@ const [prev, next] = await Promise.all([getAdjacentPost(post, "prev"), getAdjace
 Số bài theo tháng, mới nhất trước, kèm link trang lưu trữ (tương đương `wp_get_archives`).
 
 ```ts
-getArchives(locale?: string): Promise<{ year: number; month: number; count: number; link: string; }[]>
+getArchives(locale?: string): Promise<{ count: number; link: string; month: number; year: number; }[]>
 ```
 
 #### `getAuthors`
@@ -455,7 +455,7 @@ const { facets } = await getFacets(["khoa", "meta:hoc-ky"], { type: "khoa-hoc", 
 Ngôn ngữ đang bật của website và ngôn ngữ mặc định.
 
 ```ts
-getLanguages(): Promise<{ defaultLocale: string; languages: Array<{ code: string; name: string; isDefault: boolean; flag?: string; }>; }>
+getLanguages(): Promise<{ defaultLocale: string; languages: components["schemas"]["LanguageDto"][]; }>
 ```
 
 #### `getMedia`
@@ -523,7 +523,7 @@ getPostById(id: number): Promise<Post | null>
 Chỉ lấy id bài (tương đương `WP_Query` với `fields => 'ids'`): cùng điều kiện như {@link getPosts}, máy chủ không dựng đối tượng bài.
 
 ```ts
-getPostIds({ withContent: _w, ...q }?: PostQuery): Promise<{ items: number[]; total: number; page: number; totalPages: number; }>
+getPostIds({ withContent: _w, ...q }?: PostQuery): Promise<ListPage<number>>
 ```
 
 #### `getPosts`
@@ -531,7 +531,7 @@ getPostIds({ withContent: _w, ...q }?: PostQuery): Promise<{ items: number[]; to
 Danh sách bài đã đăng theo điều kiện (tương đương `WP_Query`). Mặc định không kèm nội dung đầy đủ (`withContent`). Trả `{ items, total, page, totalPages }`; `noTotal: true` bỏ bước đếm tổng.
 
 ```ts
-getPosts({ withContent, ...q }?: PostQuery): Promise<{ items: Post[]; total: number; page: number; totalPages: number; }>
+getPosts({ withContent, ...q }?: PostQuery): Promise<ListPage<Post>>
 ```
 
 ```tsx
@@ -952,13 +952,13 @@ type AuthLabels = typeof AUTH_LABELS;
 #### `Author`
 
 ```ts
-interface Author { id: number; name: string; slug: string; avatarUrl?: string | null; bio?: string | null; /** Meta công khai của thành viên (plugin khai báo `UserMeta` Public), vd `{ khoa: "cntt" }`. */ meta?: JsonObject; /** Số bài đã đăng — chỉ có trong danh sách {@link getAuthors}. */ postCount?: number | null; /** Dữ liệu plugin thêm qua filter api.author.response. */ extra?: JsonObject; }
+interface Author extends OptionalFields<Omit<Schemas["AuthorDto"], "meta" | "extra">, "avatarUrl" | "bio" | "postCount"> { /** Meta công khai của thành viên (plugin khai báo `UserMeta` Public), vd `{ khoa: "cntt" }`. */ meta?: JsonObject; /** Dữ liệu plugin thêm qua filter api.author.response. */ extra?: JsonObject; }
 ```
 
 #### `AuthorQuery`
 
 ```ts
-interface AuthorQuery { locale?: string; /** Tìm theo tên hiển thị, không phân biệt dấu. */ search?: string; include?: number[]; exclude?: number[]; /** Lọc theo meta công khai (khoá khai báo `UserMeta` Public), vd metaKey "khoa". Khoá không công khai → 422. */ metaKey?: string; metaValue?: string; orderBy?: "name" | "post_count" | "id"; order?: "asc" | "desc"; /** perPage 1–100 (mặc định 20). */ page?: number; perPage?: number; /** Tham số thêm cho plugin (filter authors.query), vd plugin danh bạ thêm vai trò "giang-vien". */ params?: Record<string, string>; }
+interface AuthorQuery extends Omit<QueryFor<"/api/public/authors">, "include" | "exclude" | "orderBy" | "order"> { include?: number[]; exclude?: number[]; orderBy?: "name" | "post_count" | "id"; order?: "asc" | "desc"; /** Tham số thêm cho plugin (filter authors.query), vd plugin danh bạ thêm vai trò "giang-vien". */ params?: Record<string, string>; }
 ```
 
 #### `AuthPaths`
@@ -1048,7 +1048,7 @@ interface ClientMessages { locale: string; messages: Record<string, { code: stri
 #### `Comment`
 
 ```ts
-interface Comment { id: number; postId: number; parentId?: number | null; authorName: string; authorUrl?: string | null; content: string; status: string; createdAt: string; replies: Comment[]; /** Ảnh đại diện (ảnh của thành viên hoặc Gravatar); null khi site tắt hiển thị avatar. */ avatarUrl?: string | null; }
+interface Comment extends OptionalFields<Omit<Schemas["CommentDto"], "replies" | "extra">, "parentId" | "authorUrl" | "avatarUrl" | "authorEmail" | "postLink" | "postTitle" | "meta"> { replies: Comment[]; extra?: JsonObject | null; }
 ```
 
 #### `CommentPage`
@@ -1056,7 +1056,7 @@ interface Comment { id: number; postId: number; parentId?: number | null; author
 Một trang bình luận gốc (kèm trả lời). total = số bình luận gốc, count = tổng kể cả trả lời.
 
 ```ts
-interface CommentPage { items: Comment[]; total: number; count: number; page: number; totalPages: number }
+interface CommentPage extends Omit<Schemas["CommentPage"], "items"> { items: Comment[] }
 ```
 
 #### `CommentQuery`
@@ -1064,7 +1064,7 @@ interface CommentPage { items: Comment[]; total: number; count: number; page: nu
 Tham số của {@link getComments}. Bỏ trống = theo Cài đặt › Thảo luận.
 
 ```ts
-interface CommentQuery { page?: number; perPage?: number; order?: "asc" | "desc"; /** Bài có mật khẩu: token mở khoá (giá trị cookie, xem {@link requestUnlock}). Có thì không cache. */ unlock?: string; }
+interface CommentQuery extends Omit<QueryFor<"/api/public/comments/{postId}">, "order"> { order?: "asc" | "desc"; /** Bài có mật khẩu: token mở khoá (giá trị cookie, xem {@link requestUnlock}). Có thì không cache. */ unlock?: string; }
 ```
 
 #### `ConsentCategory`
@@ -1086,7 +1086,7 @@ type CoreSlotName = "head" | "body.start" | "body.end" | "before.content" | "aft
 Người dùng đang đăng nhập trên website.
 
 ```ts
-interface CurrentUser { id: number; email: string; userName: string; displayName: string; roles: string[]; capabilities: string[]; /** Giới thiệu (core ≥ 1.20.0). */ bio?: string | null; }
+interface CurrentUser extends Omit<Me, "bio"> { /** Giới thiệu (core ≥ 1.20.0). */ bio?: Me["bio"]; }
 ```
 
 #### `DocumentMetadata`
@@ -1098,7 +1098,7 @@ interface DocumentMetadata { title: string; description?: string; canonical?: st
 #### `FacetResult`
 
 ```ts
-interface FacetResult { total: number; facets: Record<string, FacetValue[]> }
+interface FacetResult extends Omit<Schemas["FacetResult"], "facets"> { facets: Record<string, FacetValue[]> }
 ```
 
 #### `FacetValue`
@@ -1106,7 +1106,7 @@ interface FacetResult { total: number; facets: Record<string, FacetValue[]> }
 Một giá trị facet: slug term (facet phân loại) hoặc giá trị meta, kèm số bài.
 
 ```ts
-interface FacetValue { value: string; count: number; termId?: number | null; name?: string | null; parentId?: number | null }
+interface FacetValue extends Pick<FacetValueDto, "value" | "count">, Partial<Pick<FacetValueDto, "termId" | "name" | "parentId">> {}
 ```
 
 #### `FetchOptions`
@@ -1142,7 +1142,7 @@ type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]:
 #### `Language`
 
 ```ts
-interface Language { code: string; name: string; isDefault: boolean; flag?: string | null }
+interface Language extends OptionalFields<Schemas["LanguageDto"], "flag"> {}
 ```
 
 #### `LayoutProps`
@@ -1162,31 +1162,31 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & { href:
 Một trang của danh sách công khai (term, tác giả, media).
 
 ```ts
-interface ListPage<T> { items: T[]; total: number; page: number; totalPages: number }
+interface ListPage<T> extends Omit<Schemas["PublicPageOfPostDto"], "items"> { items: T[] }
 ```
 
 #### `Media`
 
 ```ts
-interface Media { id: number; url: string; fileName: string; mimeType: string; size: number; width?: number | null; height?: number | null; alt: string; caption: string; sizes: Record<string, MediaSize>; /** Bản WebP của ảnh gốc. */ webpUrl?: string | null; /** Video: ảnh poster (CMS ≥ 1.37). */ posterUrl?: string | null; /** Video: thời lượng (giây). */ duration?: number | null; /** Điểm lấy nét 0–1 (object-position). */ focalX?: number | null; focalY?: number | null; title?: string; createdAt?: string; }
+interface Media extends OptionalFields<Omit<Schemas["MediaDto"], "sizes">, "width" | "height" | "webpUrl" | "posterUrl" | "duration" | "focalX" | "focalY" | "title" | "createdAt" | "processing" | "processingError" | "videoAction" | "originalSize" | "folderId" | "uploadedBy" | "edited" | "trashedAt" | "private"> { sizes: Record<string, MediaSize>; }
 ```
 
 #### `MediaQuery`
 
 ```ts
-interface MediaQuery { /** Tìm theo tiêu đề, alt, chú thích, tên file — không phân biệt dấu. */ search?: string; /** Tiền tố kiểu file: "image/", "video/", "application/pdf". */ mime?: string; folder?: number; include?: number[]; exclude?: number[]; orderBy?: "date" | "title" | "id" | "size"; order?: "asc" | "desc"; /** perPage 1–100 (mặc định 20). */ page?: number; perPage?: number; /** Tham số thêm cho plugin (filter media.query). */ params?: Record<string, string>; }
+interface MediaQuery extends Omit<QueryFor<"/api/public/media">, "include" | "exclude" | "orderBy" | "order"> { include?: number[]; exclude?: number[]; orderBy?: "date" | "title" | "id" | "size"; order?: "asc" | "desc"; /** Tham số thêm cho plugin (filter media.query). */ params?: Record<string, string>; }
 ```
 
 #### `MediaSize`
 
 ```ts
-interface MediaSize { url: string; width: number; height: number; webpUrl?: string | null }
+interface MediaSize extends OptionalFields<Schemas["MediaSizeDto"], "webpUrl"> {}
 ```
 
 #### `MenuItem`
 
 ```ts
-interface MenuItem { id: number; parentId?: number | null; title: string; url: string; kind: string; objectId?: number | null; target?: string | null; cssClass?: string | null; order: number; children: MenuItem[]; }
+interface MenuItem extends OptionalFields<Omit<Schemas["MenuItemDto"], "children" | "meta">, "parentId" | "objectId" | "target" | "cssClass"> { children: MenuItem[]; meta?: JsonObject; }
 ```
 
 #### `MetaQuery`
@@ -1232,7 +1232,7 @@ type PluginRoute = (req: Request, ctx: { site: Site; path: string }) => Response
 #### `Post`
 
 ```ts
-interface Post { id: number; type: string; title: string; slug: string; status: string; /** Mã ngôn ngữ của bài, vd "vi". */ locale: string; /** Bản dịch đã đăng ở ngôn ngữ khác. */ translations: TranslationRef[]; content?: PostContentDoc | null; excerpt: string; authorId?: number | null; author?: Author | null; parentId?: number | null; menuOrder: number; template?: string | null; featuredMedia?: Media | null; commentStatus: string; commentCount: number; /** Bài ghim / nổi bật. */ sticky: boolean; /** Bài có mật khẩu: chưa mở khoá thì content = null, excerpt rỗng — PostContent tự hiện form nh
+interface Post extends OptionalFields<Omit<Schemas["PostDto"], "content" | "author" | "featuredMedia" | "meta" | "terms" | "extra" | "translations">, "authorId" | "parentId" | "template" | "publishedAt" | "passwordProtected" | "translationGroup"> { /** Bản dịch đã đăng ở ngôn ngữ khác. */ translations: TranslationRef[]; content?: PostContentDoc | null; author?: Author | null; featuredMedia?: Media | null; meta: JsonObject; terms: Record<string, Term[]>; /** Dữ liệu plugin thêm vào qua filter api.post.response (vd extra.seo). */ extra: JsonObject; }
 ```
 
 #### `PostContentDoc`
@@ -1245,8 +1245,22 @@ interface ContentDoc { version: number; blocks: Block[]; }
 
 #### `PostQuery`
 
+Tham số truy vấn bài. SDK chuyển mảng id thành chuỗi CSV và bộ lọc phức tạp thành JSON.
+
 ```ts
-interface PostQuery { /** Mặc định: ngôn ngữ của request hiện tại. */ locale?: string; type?: string; taxonomy?: string; term?: string; authorId?: number; search?: string; /** Lọc nhiều post type cùng lúc (bài viết + trang + job...). Gộp với `type`. */ types?: string[]; /** Lọc nhiều taxonomy cùng lúc — thay cho taxonomy/term khi cần AND/OR nhiều điều kiện. */ taxQuery?: TaxQueryClause[]; /** Lọc theo trường tuỳ biến; chạy trong cơ sở dữ liệu trên chỉ mục GIN của posts.meta. */ metaQuery?: MetaQuery; /** Chỉ lấy bài thuộc ngữ cảnh này (plugin tự lọc thêm qua filter posts.query). */ context?: s
+interface PostQuery extends Omit<PostQueryParams, "types" | "taxQuery" | "metaQuery" | "include" | "exclude" | "parentIn" | "parentNotIn" | "fields" | "content" | "orderBy" | "order" | "after" | "before"> { /** Lọc nhiều post type cùng lúc (bài viết + trang + job…). Gộp với `type`. */ types?: string[]; /** Lọc nhiều taxonomy cùng lúc — thay cho taxonomy/term khi cần AND/OR nhiều điều kiện. */ taxQuery?: TaxQueryClause[]; /** Lọc theo trường tuỳ biến; chạy trong cơ sở dữ liệu trên chỉ mục GIN của posts.meta. */ metaQuery?: MetaQuery; include?: number[]; exclude?: number[]; /** Bài con của một t
+```
+
+#### `PublicApi`
+
+Kiểu theo hợp đồng OpenAPI công khai của core. Dùng `PublicApi["paths"]` để tra phương thức, tham số, body và phản hồi. Dùng `PublicApi["components"]["schemas"]` để tra DTO.
+
+```ts
+type PublicApi = { paths: paths; components: components };
+```
+
+```tsx
+import type { PublicApi } from "@ecomcx/ecomweb-theme-sdk"; type SiteResponse = PublicApi["paths"]["/api/public/site"]["get"]["responses"][200]["content"]["application/json"];
 ```
 
 #### `RegionName`
@@ -1268,13 +1282,13 @@ interface RegionProps { name: string; site: Site; data?: ResolveResult | null; c
 #### `ResolveKind`
 
 ```ts
-type ResolveKind = | "front-page" | "home" | "single" | "page" | "category" | "tag" | "taxonomy" | "author" | "date" | "archive" | "search" | "route" | "404" | "redirect";
+type ResolveKind = | "front-page" | "home" | "single" | "page" | "category" | "tag" | "taxonomy" | "author" | "date" | "archive" | "search" | "route" | "404" | "redirect" | "gone";
 ```
 
 #### `ResolveResult`
 
 ```ts
-interface ResolveResult { kind: ResolveKind; templates: string[]; title: string; locale: string; /** Trang tương ứng ở các ngôn ngữ (dùng cho hreflang, nút chuyển ngôn ngữ). */ alternates: Array<{ locale: string; link: string }>; post?: Post | null; posts?: Post[] | null; term?: Term | null; author?: Author | null; postType?: string | null; search?: string | null; page: number; totalPages: number; total: number; basePath: string; redirect?: { location: string; statusCode: number } | null; isPreview?: boolean; /** Trang ảo (kind = "route") do core/plugin đăng ký: /login, /account/orders/12 → { 
+interface ResolveResult extends OptionalFields<Omit<Schemas["ResolveResult"], "kind" | "post" | "posts" | "term" | "author">, "postType" | "search" | "redirect" | "isPreview" | "route" | "noIndex" | "query"> { kind: ResolveKind; post?: Post | null; posts?: Post[] | null; term?: Term | null; author?: Author | null; }
 ```
 
 #### `RichMark`
@@ -1302,13 +1316,13 @@ interface ShortcodeProps { attrs: Record<string, string>; content?: string; site
 Nút "Đăng nhập bằng …" của plugin (ISignInProvider, core ≥ 1.20.0). Core cũ không trả providers → không có nút.
 
 ```ts
-interface SignInProvider { id: string; label: string; iconUrl?: string | null; url: string }
+interface SignInProvider extends Omit<SignInProviderDto, "iconUrl"> { iconUrl?: SignInProviderDto["iconUrl"]; }
 ```
 
 #### `Site`
 
 ```ts
-interface Site { title: string; tagline: string; url: string; language: string; timezone: string; dateFormat: string; /** Ngôn ngữ của request hiện tại. */ locale: string; defaultLocale: string; languages: Language[]; postsPerPage: number; showOnFront: "posts" | "page"; pageOnFront?: number | null; pageForPosts?: number | null; activeTheme: string; themeSettings: JsonObject; activePlugins: string[]; menuLocations: Record<string, number>; extra: JsonObject; /** Preset kiểu dáng đã gộp (theme.json › styles + bản sửa trong Giao diện › Kiểu dáng) — core sinh biến CSS --ecx-*. */ themeStyles?: { co
+interface Site extends OptionalFields<Omit<Schemas["SiteDto"], "languages" | "themeSettings" | "themeStyles" | "extra">, "pageOnFront" | "pageForPosts" | "indexable" | "setupRequired" | "logo" | "icon"> { languages: Language[]; themeSettings: JsonObject; extra: JsonObject; /** Preset đã gộp từ theme và bản đã lưu trong Giao diện › Kiểu dáng. */ themeStyles?: JsonObject & { colors?: Record<string, string>; fontSizes?: Record<string, string>; spacing?: Record<string, string>; fonts?: Record<string, string>; gradients?: Record<string, string>; shadows?: Record<string, string>; }; }
 ```
 
 #### `SitemapEntry`
@@ -1370,13 +1384,13 @@ interface TemplateProps { data: ResolveResult; site: Site; settings: JsonObject;
 #### `Term`
 
 ```ts
-interface Term { id: number; taxonomy: string; name: string; slug: string; locale: string; description: string; parentId?: number | null; count: number; link: string; meta: JsonObject; /** Dữ liệu plugin thêm vào qua filter api.term.response (vd extra.seo). */ extra?: JsonObject; }
+interface Term extends OptionalFields<Omit<Schemas["TermDto"], "meta" | "extra">, "parentId" | "translationGroup"> { meta: JsonObject; /** Dữ liệu plugin thêm vào qua filter api.term.response (vd extra.seo). */ extra?: JsonObject; }
 ```
 
 #### `TermQuery`
 
 ```ts
-interface TermQuery { taxonomy: string; locale?: string; /** Tìm theo tên, không phân biệt dấu. */ search?: string; /** Chỉ term con trực tiếp của term này; 0 = chỉ term gốc. */ parent?: number; include?: number[]; exclude?: number[]; hideEmpty?: boolean; /** Chỉ term có meta khoá này (và đúng giá trị nếu có metaValue). */ metaKey?: string; metaValue?: string; orderBy?: "name" | "slug" | "count" | "id"; order?: "asc" | "desc"; /** perPage 1–500 (mặc định 100). */ page?: number; perPage?: number; /** Tham số thêm cho plugin (filter terms.query đọc trong Query). */ params?: Record<string, string
+interface TermQuery extends Omit<QueryFor<"/api/public/terms">, "taxonomy" | "include" | "exclude" | "orderBy" | "order"> { taxonomy: string; include?: number[]; exclude?: number[]; orderBy?: "name" | "slug" | "count" | "id"; order?: "asc" | "desc"; /** Tham số thêm cho plugin (filter terms.query đọc trong Query). */ params?: Record<string, string>; }
 ```
 
 #### `ThemeEntry`
@@ -1416,7 +1430,7 @@ interface ThemeStyleVariation { id: string; title: string; colors?: Record<strin
 #### `TranslationRef`
 
 ```ts
-interface TranslationRef { locale: string; id: number; title: string; status: string; link: string }
+interface TranslationRef extends Translation {}
 ```
 
 #### `Translator`
@@ -1428,7 +1442,7 @@ type Translator = ((key: string, vars?: Record<string, string | number>) => stri
 #### `WidgetInstance`
 
 ```ts
-interface WidgetInstance { id: number; area: string; type: string; title: string; settings: any; order: number }
+interface WidgetInstance extends OptionalFields<Omit<Schemas["WidgetDto"], "settings">, "locale"> { /** Cấu hình riêng do từng loại widget định nghĩa. */ settings: any; }
 ```
 
 #### `WidgetProps`

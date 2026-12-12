@@ -1,18 +1,16 @@
+import type { components } from "./generated/public-api";
+
 /** @internal Tên cookie phiên đăng nhập của website (httpOnly, do frontend core đặt). Dùng chung cho proxy và SDK. */
 export const ACCESS_COOKIE = "cms_at";
 /** @internal Cookie làm mới phiên đăng nhập (httpOnly). */
 export const REFRESH_COOKIE = "cms_rt";
 
+type Me = components["schemas"]["MeDto"];
+
 /** Người dùng đang đăng nhập trên website. */
-export interface CurrentUser {
-  id: number;
-  email: string;
-  userName: string;
-  displayName: string;
-  roles: string[];
-  capabilities: string[];
+export interface CurrentUser extends Omit<Me, "bio"> {
   /** Giới thiệu (core ≥ 1.20.0). */
-  bio?: string | null;
+  bio?: Me["bio"];
 }
 
 /**

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createFetchKit, isFetchKitError } from "next-fetch-kit";
+import type { components } from "./generated/public-api";
 import { safeRedirect, type CurrentUser } from "./auth-shared";
 
 /**
@@ -131,13 +132,19 @@ export function LoginForm({ redirectTo, labels, links = true, paths, fields }: {
   );
 }
 
+type SignInProviderDto = components["schemas"]["SignInProviderInfo"];
+type AuthMessage = components["schemas"]["AuthMessage"];
+type AuthOptions = Pick<components["schemas"]["LoginOptions"], "canRegister"> & { providers?: SignInProvider[] };
+
 /** Nút "Đăng nhập bằng …" của plugin (ISignInProvider, core ≥ 1.20.0). Core cũ không trả providers → không có nút. */
-export interface SignInProvider { id: string; label: string; iconUrl?: string | null; url: string }
+export interface SignInProvider extends Omit<SignInProviderDto, "iconUrl"> {
+  iconUrl?: SignInProviderDto["iconUrl"];
+}
 
 function useSignInProviders(): SignInProvider[] {
   const [list, setList] = useState<SignInProvider[]>([]);
   useEffect(() => {
-    authApi.get<{ providers?: SignInProvider[] }>("/options").then(({ data }) => setList(data.providers ?? [])).catch(() => setList([]));
+    authApi.get<AuthOptions>("/options").then(({ data }) => setList(data.providers ?? [])).catch(() => setList([]));
   }, []);
   return list;
 }
@@ -151,7 +158,7 @@ export function RegisterForm({ labels, links = true, paths, fields }: { labels?:
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   useEffect(() => {
-    authApi.get<{ canRegister: boolean }>("/options").then(({ data }) => setOpen(data.canRegister)).catch(() => setOpen(false));
+    authApi.get<AuthOptions>("/options").then(({ data }) => setOpen(data.canRegister)).catch(() => setOpen(false));
   }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -160,7 +167,7 @@ export function RegisterForm({ labels, links = true, paths, fields }: { labels?:
     const fd = new FormData(form);
     setBusy(true); setError(""); setMessage("");
     try {
-      const { data } = await authApi.post<{ message: string }>("/register", {
+      const { data } = await authApi.post<AuthMessage>("/register", {
         body: { userName: fd.get("userName"), email: fd.get("email"), password: fd.get("password"), displayName: fd.get("displayName") || null, extra: extraFields(fd) },
       });
       form.reset();
@@ -200,7 +207,7 @@ export function ForgotPasswordForm({ labels, paths, fields }: { labels?: Partial
     const fd = new FormData(e.currentTarget);
     setBusy(true); setError(""); setMessage("");
     try {
-      const { data } = await authApi.post<{ message: string }>("/forgot-password", { body: { login: fd.get("login"), extra: extraFields(fd) } });
+      const { data } = await authApi.post<AuthMessage>("/forgot-password", { body: { login: fd.get("login"), extra: extraFields(fd) } });
       setMessage(data.message);
     } catch (err) {
       setError(errorMessage(err, L.error));
@@ -234,7 +241,7 @@ export function ResetPasswordForm({ labels, paths }: { labels?: Partial<AuthLabe
     const fd = new FormData(e.currentTarget);
     setBusy(true); setError(""); setMessage("");
     try {
-      const { data } = await authApi.post<{ message: string }>("/reset-password", { body: { token, password: fd.get("password") } });
+      const { data } = await authApi.post<AuthMessage>("/reset-password", { body: { token, password: fd.get("password") } });
       setMessage(data.message);
     } catch (err) {
       setError(errorMessage(err, L.error));
@@ -311,7 +318,7 @@ export function ProfileForm({ labels, fields, onSaved }: { labels?: Partial<Auth
     const bio = String(fd.get("bio") ?? "");
     setBusy(true); setError(""); setMessage("");
     try {
-      const { data } = await authApi.post<{ user: CurrentUser; message: string }>("/profile", {
+      const { data } = await authApi.post<AuthMessage & { user: CurrentUser }>("/profile", {
         body: {
           displayName: fd.get("displayName"),
           // Core không trả bio (cũ) và ô để trống → không gửi, tránh xoá giới thiệu đang có
@@ -359,7 +366,7 @@ export function ChangePasswordForm({ labels }: { labels?: Partial<AuthLabels> })
     const fd = new FormData(form);
     setBusy(true); setError(""); setMessage("");
     try {
-      const { data } = await authApi.post<{ message: string }>("/password", { body: { currentPassword: fd.get("currentPassword"), password: fd.get("password") } });
+      const { data } = await authApi.post<AuthMessage>("/password", { body: { currentPassword: fd.get("currentPassword"), password: fd.get("password") } });
       form.reset();
       setMessage(data.message);
     } catch (err) {
