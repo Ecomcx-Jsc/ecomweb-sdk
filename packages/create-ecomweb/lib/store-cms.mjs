@@ -103,7 +103,8 @@ export async function websiteFromStore(cacheDir, { storeUrl, publicKey, version,
 }
 
 /**
- * Latest stable release with a built package -> image built here. Returns { version, apiImage, builderImage }
+ * Latest stable release with a built package -> image built here. Returns { version, apiImage, builderImage, src }
+ * (src = the extracted package, undefined when the image was already built before - env up then reads the dev compose from the image)
  * (one image since CMS 1.25; two for older packages, built from their own two Dockerfiles).
  */
 export async function cmsFromStore(envDir, { storeUrl, publicKey, log }) {
@@ -120,10 +121,10 @@ export async function cmsFromStore(envDir, { storeUrl, publicKey, log }) {
   const build = (dockerfile, tag) => run("docker", ["build", "-q", "--build-arg", "TREE=package", "-f", path.join(src, dockerfile), "-t", tag, src], { quiet: true });
   if (fs.existsSync(path.join(src, "deploy", "Dockerfile"))) {
     await build("deploy/Dockerfile", one);
-    return { version: release.version, apiImage: one, builderImage: one };
+    return { version: release.version, apiImage: one, builderImage: one, src };
   }
   // CMS 1.24 and older: one image per role
   await build("deploy/docker/api.Dockerfile", `cms-api:${release.version}`);
   await build("deploy/docker/builder.Dockerfile", `cms-builder:${release.version}`);
-  return { version: release.version, apiImage: `cms-api:${release.version}`, builderImage: `cms-builder:${release.version}` };
+  return { version: release.version, apiImage: `cms-api:${release.version}`, builderImage: `cms-builder:${release.version}`, src };
 }
