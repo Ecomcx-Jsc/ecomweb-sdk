@@ -27,7 +27,10 @@ test("formatBytes", () => { assert.equal(formatBytes(512), "512 B"); assert.matc
 
 test("matchHotkey: mod+k (Ctrl khi không phải macOS), esc, alt+s, '?' cần Shift, chữ + Shift là tổ hợp khác", () => {
   const ev = (o: Partial<Record<"key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey", unknown>>) => ({ key: "", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o }) as never;
-  assert.equal(matchHotkey("mod+k", ev({ key: "k", ctrlKey: true })), true);
+  // mod = Cmd trên macOS, Ctrl nơi khác (Node 21+ có navigator.platform thật → test chạy trên Mac cũng phải theo đó)
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+  assert.equal(matchHotkey("mod+k", ev({ key: "k", [mac ? "metaKey" : "ctrlKey"]: true })), true);
+  assert.equal(matchHotkey("mod+k", ev({ key: "k", [mac ? "ctrlKey" : "metaKey"]: true })), false);
   assert.equal(matchHotkey("mod+k", ev({ key: "k" })), false);
   assert.equal(matchHotkey("esc", ev({ key: "Escape" })), true);
   assert.equal(matchHotkey("alt+s", ev({ key: "s", altKey: true })), true);
