@@ -1,0 +1,4929 @@
+{
+  "components": {
+    "schemas": {
+      "AdminBarDto": {
+        "properties": {
+          "adminUrl": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBarItem"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminBarUser"
+          }
+        },
+        "required": [
+          "user",
+          "adminUrl",
+          "items"
+        ],
+        "type": "object"
+      },
+      "AdminBarItem": {
+        "description": "Một mục trên thanh công cụ của website (filter \"admin_bar.items\").",
+        "properties": {
+          "href": {
+            "description": "Bắt đầu bằng \"/\" = trang trong admin (vd \"/plugins/my-plugin\"); URL đầy đủ = mở nguyên; null = chỉ là nhãn/nhóm.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "parent": {
+            "description": "Id mục cha → hiện trong menu thả xuống của mục đó.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "side": {
+            "default": "start",
+            "description": "\"start\" (bên trái) hoặc \"end\" (bên phải, cạnh tài khoản).",
+            "type": "string"
+          },
+          "title": {
+            "description": "Chữ hiển thị — dùng `Text.T(\"slug:khoá\")` để dịch theo ngôn ngữ của người xem.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "href",
+          "parent",
+          "side"
+        ],
+        "type": "object"
+      },
+      "AdminBarUser": {
+        "properties": {
+          "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl"
+        ],
+        "type": "object"
+      },
+      "AdminSessionResult": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/MeDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresAt",
+          "user"
+        ],
+        "type": "object"
+      },
+      "AdminTicketResult": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "returnTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "user": {
+            "$ref": "#/components/schemas/MeDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresAt",
+          "user",
+          "returnTo"
+        ],
+        "type": "object"
+      },
+      "AlternateLink": {
+        "properties": {
+          "link": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "locale",
+          "link"
+        ],
+        "type": "object"
+      },
+      "ApiTokenCreated": {
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "token": {
+            "$ref": "#/components/schemas/ApiTokenDto"
+          }
+        },
+        "required": [
+          "token",
+          "secret"
+        ],
+        "type": "object"
+      },
+      "ApiTokenDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastUsedIp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "lastUsedIp"
+        ],
+        "type": "object"
+      },
+      "ApiTokenInput": {
+        "properties": {
+          "expiresInDays": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ArchiveRow": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "link": {
+            "type": "string"
+          },
+          "month": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "month",
+          "count",
+          "link"
+        ],
+        "type": "object"
+      },
+      "AuthMessage": {
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "AuthorDto": {
+        "description": "Tác giả công khai: ảnh đại diện (ảnh vuông nhỏ) và tiểu sử.",
+        "properties": {
+          "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extra": {
+            "$ref": "#/components/schemas/JsonObject",
+            "description": "Dữ liệu plugin thêm qua filter api.author.response."
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/JsonObject",
+            "description": "Meta công khai của thành viên (khoá khai báo `ctx.UserMeta` với Public = true)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "postCount": {
+            "description": "Số bài đã đăng (chỉ có trong danh sách `/api/public/authors`).",
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "avatarUrl",
+          "bio",
+          "meta",
+          "postCount",
+          "extra"
+        ],
+        "type": "object"
+      },
+      "BypassResult": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      "CacheVaryResult": {
+        "properties": {
+          "dimensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dimensions"
+        ],
+        "type": "object"
+      },
+      "CodeRequest": {
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "CommentDto": {
+        "properties": {
+          "authorEmail": {
+            "type": "null"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "authorUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "extra": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "meta": {
+            "type": "null"
+          },
+          "parentId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "postId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "postLink": {
+            "type": "null"
+          },
+          "postTitle": {
+            "type": "null"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/CommentDto"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "postId",
+          "postTitle",
+          "postLink",
+          "parentId",
+          "authorName",
+          "authorEmail",
+          "authorUrl",
+          "content",
+          "status",
+          "createdAt",
+          "replies",
+          "avatarUrl",
+          "extra",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CommentPage": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CommentDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "count",
+          "page",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "CspPublic": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "policy": {
+            "type": "string"
+          },
+          "reportPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "policy",
+          "reportPath"
+        ],
+        "type": "object"
+      },
+      "FacetResult": {
+        "properties": {
+          "facets": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/FacetValue"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "facets"
+        ],
+        "type": "object"
+      },
+      "FacetValue": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parentId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "termId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "count",
+          "termId",
+          "name",
+          "parentId"
+        ],
+        "type": "object"
+      },
+      "ForgotRequest": {
+        "properties": {
+          "extra": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "login": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "login"
+        ],
+        "type": "object"
+      },
+      "FormSubmissionResult": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "redirect": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "FormSubmitInput": {
+        "properties": {
+          "extra": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "fields": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            ]
+          },
+          "formId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ms": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "page": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "formId",
+          "source",
+          "fields",
+          "hp",
+          "ms",
+          "page"
+        ],
+        "type": "object"
+      },
+      "JsonNode": {},
+      "JsonObject": {
+        "additionalProperties": {},
+        "type": "object"
+      },
+      "LanguageDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "flag": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "isDefault",
+          "flag"
+        ],
+        "type": "object"
+      },
+      "LanguagesResult": {
+        "properties": {
+          "defaultLocale": {
+            "type": "string"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "defaultLocale",
+          "languages"
+        ],
+        "type": "object"
+      },
+      "LoginBranding": {
+        "properties": {
+          "background": {
+            "type": "string"
+          },
+          "brandColor": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "string"
+          },
+          "logo": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "siteTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "layout",
+          "logo",
+          "background",
+          "brandColor",
+          "headline",
+          "message",
+          "siteTitle"
+        ],
+        "type": "object"
+      },
+      "LoginExtension": {
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "url"
+        ],
+        "type": "object"
+      },
+      "LoginOptions": {
+        "properties": {
+          "branding": {
+            "$ref": "#/components/schemas/LoginBranding"
+          },
+          "canRegister": {
+            "type": "boolean"
+          },
+          "customPath": {
+            "type": "boolean"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/SignInProviderInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "hidden",
+          "customPath",
+          "canRegister",
+          "branding",
+          "providers"
+        ],
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "extra": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "login": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "remember": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "login",
+          "password"
+        ],
+        "type": "object"
+      },
+      "MaintenancePublic": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "title",
+          "message",
+          "until",
+          "language",
+          "timezone"
+        ],
+        "type": "object"
+      },
+      "MeDto": {
+        "properties": {
+          "bio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "userName",
+          "displayName",
+          "roles",
+          "capabilities",
+          "bio"
+        ],
+        "type": "object"
+      },
+      "MediaDto": {
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration": {
+            "description": "Video: thời lượng (giây).",
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "edited": {
+            "description": "Ảnh đã được chỉnh (có thể khôi phục bản gốc).",
+            "type": "boolean"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "focalX": {
+            "description": "Điểm lấy nét 0–1 (dùng cho CSS object-position).",
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "focalY": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "folderId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "height": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "originalSize": {
+            "description": "Video: dung lượng file tải lên (byte) trước khi xử lý.",
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "posterUrl": {
+            "description": "Video: ảnh poster (WebP) — tự tạo hoặc người dùng chọn (CMS ≥ 1.37).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "private": {
+            "description": "Ẩn khỏi `/api/public/media` (CMS ≥ 1.52.0).",
+            "type": "boolean"
+          },
+          "processing": {
+            "description": "Video đang được xử lý nền: \"pending\" | \"processing\" | \"failed\"; null = xong hoặc không cần xử lý.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "processingError": {
+            "description": "Lỗi của lần xử lý cuối (khi Processing = \"failed\").",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sizes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MediaSizeDto"
+            },
+            "description": "Cỡ ảnh đã tạo (thumbnail, medium, large…), mỗi cỡ kèm bản WebP.",
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          },
+          "trashedAt": {
+            "description": "Đang trong thùng rác từ lúc này (chỉ có ở API quản trị; website không liệt kê media trong thùng rác).",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "uploadedBy": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "videoAction": {
+            "description": "Video: kết quả xử lý — \"compressed\" | \"converted\" | \"resized\" | \"remuxed\" | \"kept\" | \"unchanged\"; null = chưa xử lý (CMS ≥ 1.37).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "webpUrl": {
+            "description": "Bản WebP của ảnh gốc.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "width": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "alt",
+          "caption",
+          "createdAt",
+          "duration",
+          "edited",
+          "fileName",
+          "focalX",
+          "focalY",
+          "folderId",
+          "height",
+          "id",
+          "mimeType",
+          "originalSize",
+          "posterUrl",
+          "private",
+          "processing",
+          "processingError",
+          "size",
+          "sizes",
+          "title",
+          "trashedAt",
+          "uploadedBy",
+          "url",
+          "videoAction",
+          "webpUrl",
+          "width"
+        ],
+        "type": "object"
+      },
+      "MediaSizeDto": {
+        "properties": {
+          "height": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "webpUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "width": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "url",
+          "width",
+          "height",
+          "webpUrl"
+        ],
+        "type": "object"
+      },
+      "MenuDto": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MenuItemDto"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "locale",
+          "items",
+          "locations"
+        ],
+        "type": "object"
+      },
+      "MenuItemDto": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/MenuItemDto"
+            },
+            "type": "array"
+          },
+          "cssClass": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/JsonObject",
+            "description": "Meta của plugin (CMS ≥ 1.35.0), vd icon, mega menu — không gồm khoá \"_…\"."
+          },
+          "objectId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "order": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "parentId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "children",
+          "cssClass",
+          "id",
+          "kind",
+          "meta",
+          "objectId",
+          "order",
+          "parentId",
+          "target",
+          "title",
+          "url"
+        ],
+        "type": "object"
+      },
+      "NewCommentInput": {
+        "properties": {
+          "authorEmail": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "authorUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "extra": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "parentId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "postId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "website2": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "NotFoundInput": {
+        "properties": {
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "referer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "referer",
+          "userAgent",
+          "ip"
+        ],
+        "type": "object"
+      },
+      "PasswordRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "type": "object"
+      },
+      "PatternBlock": {
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "type": "object"
+      },
+      "PatternDocument": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/PatternBlock"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "blocks"
+        ],
+        "type": "object"
+      },
+      "PostDto": {
+        "properties": {
+          "author": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AuthorDto"
+              }
+            ]
+          },
+          "authorId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "commentCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "commentStatus": {
+            "type": "string"
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode",
+                "description": "{ \"version\": 1, \"blocks\": [ { \"type\": \"richtext\", \"data\": {...TipTap doc...} } ] }"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "extra": {
+            "$ref": "#/components/schemas/JsonObject",
+            "description": "Dữ liệu bổ sung do plugin thêm qua filter api.post.response (vd \"seo\")."
+          },
+          "featuredMedia": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaDto"
+              }
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "link": {
+            "description": "Đường dẫn công khai, vd \"/hello-world\".",
+            "type": "string"
+          },
+          "locale": {
+            "description": "Mã ngôn ngữ, vd \"vi\".",
+            "type": "string"
+          },
+          "menuOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "parentId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "passwordProtected": {
+            "description": "Bài cần mật khẩu: nội dung chỉ có khi người đọc đã nhập đúng mật khẩu.",
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "sticky": {
+            "description": "Bài ghim / nổi bật.",
+            "type": "boolean"
+          },
+          "template": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "terms": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          },
+          "translationGroup": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "translations": {
+            "description": "Các bản dịch khác của bài (theo mã ngôn ngữ). Public API chỉ trả bản đã đăng.",
+            "items": {
+              "$ref": "#/components/schemas/TranslationRef"
+            },
+            "type": "array"
+          },
+          "type": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "author",
+          "authorId",
+          "commentCount",
+          "commentStatus",
+          "content",
+          "createdAt",
+          "excerpt",
+          "extra",
+          "featuredMedia",
+          "id",
+          "link",
+          "locale",
+          "menuOrder",
+          "meta",
+          "parentId",
+          "passwordProtected",
+          "publishedAt",
+          "slug",
+          "status",
+          "sticky",
+          "template",
+          "terms",
+          "title",
+          "translationGroup",
+          "translations",
+          "type",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "PublicPageOfAuthorDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "PublicPageOfMediaDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "PublicPageOfPostDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "PublicPageOfTermDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TermDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "PublicTemplates": {
+        "properties": {
+          "parts": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "templates": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "theme": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "theme",
+          "templates",
+          "parts"
+        ],
+        "type": "object"
+      },
+      "RedirectResult": {
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "statusCode": {
+            "default": 301,
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location",
+          "statusCode"
+        ],
+        "type": "object"
+      },
+      "RegisterInput": {
+        "properties": {
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extra": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "userName",
+          "email",
+          "password",
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "ResetRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "type": "object"
+      },
+      "ResolveResult": {
+        "properties": {
+          "alternates": {
+            "items": {
+              "$ref": "#/components/schemas/AlternateLink"
+            },
+            "type": "array"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AuthorDto"
+              }
+            ]
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "isPreview": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "noIndex": {
+            "type": "boolean"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "post": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PostDto"
+              }
+            ]
+          },
+          "postType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostDto"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "query": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "redirect": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RedirectResult"
+              }
+            ]
+          },
+          "route": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RouteMatch"
+              }
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statusCode": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "templates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "term": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TermDto"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alternates",
+          "author",
+          "basePath",
+          "isPreview",
+          "kind",
+          "locale",
+          "noIndex",
+          "page",
+          "post",
+          "postType",
+          "posts",
+          "query",
+          "redirect",
+          "route",
+          "search",
+          "templates",
+          "term",
+          "title",
+          "total",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "RevokedSessions": {
+        "properties": {
+          "revoked": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revoked"
+        ],
+        "type": "object"
+      },
+      "RouteMatch": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "rest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "rest",
+          "owner"
+        ],
+        "type": "object"
+      },
+      "SessionDto": {
+        "properties": {
+          "current": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastActiveAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "userAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "userAgent",
+          "ip",
+          "startedAt",
+          "lastActiveAt",
+          "expiresAt",
+          "current"
+        ],
+        "type": "object"
+      },
+      "SignInProviderInfo": {
+        "description": "Nút đăng nhập ngoài trả cho trang đăng nhập (CMS ≥ 1.20.0). Url đã kèm target.",
+        "properties": {
+          "iconUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "iconUrl",
+          "url"
+        ],
+        "type": "object"
+      },
+      "SiteDto": {
+        "properties": {
+          "activePlugins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "activeTheme": {
+            "type": "string"
+          },
+          "dateFormat": {
+            "type": "string"
+          },
+          "defaultLocale": {
+            "type": "string"
+          },
+          "extra": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "icon": {
+            "description": "Favicon (URL): biểu tượng quản trị viên đặt (Cài đặt › Chung), không có thì biểu tượng của theme (theme.json › icon, theme cha nếu theme con không khai);\nnull = không có. Plugin đổi được qua filter \"api.site\".",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "indexable": {
+            "description": "false = website yêu cầu máy tìm kiếm không index (robots.txt + meta noindex).",
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageDto"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "description": "Ngôn ngữ của lần gọi API này.",
+            "type": "string"
+          },
+          "logo": {
+            "description": "Logo website (URL ảnh) quản trị viên đặt ở Cài đặt › Chung; null = chưa đặt (theme tự dùng tên website). CMS ≥ 1.39.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "menuLocations": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "pageForPosts": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "pageOnFront": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "postsPerPage": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "setupRequired": {
+            "description": "Website chưa qua màn hình cài đặt lần đầu.",
+            "type": "boolean"
+          },
+          "showOnFront": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "themeSettings": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "themeStyles": {
+            "$ref": "#/components/schemas/JsonObject",
+            "description": "Preset kiểu dáng đã gộp (theme cha → theme → bản sửa của quản trị viên): colors, fontSizes, spacing, fonts."
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "activePlugins",
+          "activeTheme",
+          "dateFormat",
+          "defaultLocale",
+          "extra",
+          "icon",
+          "indexable",
+          "language",
+          "languages",
+          "locale",
+          "logo",
+          "menuLocations",
+          "pageForPosts",
+          "pageOnFront",
+          "postsPerPage",
+          "setupRequired",
+          "showOnFront",
+          "tagline",
+          "themeSettings",
+          "themeStyles",
+          "timezone",
+          "title",
+          "url"
+        ],
+        "type": "object"
+      },
+      "SitemapEntryDto": {
+        "description": "Một URL trong sitemap (filter api.sitemap.response). Plugin có thể bỏ URL, thêm ảnh, đổi độ ưu tiên.",
+        "properties": {
+          "alternates": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Bản dịch: mã ngôn ngữ → đường dẫn.",
+            "type": "object"
+          },
+          "changeFrequency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "images": {
+            "description": "URL ảnh (ảnh đại diện + ảnh trong nội dung) — Google Images.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lastmod": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "loc": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "postId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "priority": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "termId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "type": {
+            "description": "post, page, custom post type, hoặc tên taxonomy (category, post_tag…).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alternates",
+          "changeFrequency",
+          "images",
+          "lastmod",
+          "loc",
+          "locale",
+          "postId",
+          "priority",
+          "termId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "StatusTitleResult": {
+        "properties": {
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status"
+        ],
+        "type": "object"
+      },
+      "TermDto": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "extra": {
+            "$ref": "#/components/schemas/JsonObject",
+            "description": "Dữ liệu plugin thêm vào qua filter api.term.response (vd extra.seo)."
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "link": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "format": "int64",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "taxonomy": {
+            "type": "string"
+          },
+          "translationGroup": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "description",
+          "extra",
+          "id",
+          "link",
+          "locale",
+          "meta",
+          "name",
+          "parentId",
+          "slug",
+          "taxonomy",
+          "translationGroup"
+        ],
+        "type": "object"
+      },
+      "TicketRequest": {
+        "properties": {
+          "remember": {
+            "default": true,
+            "type": "boolean"
+          },
+          "ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket"
+        ],
+        "type": "object"
+      },
+      "TitleResult": {
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "TransferStatus": {
+        "properties": {
+          "backupFile": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "downloadName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "percent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "phase",
+          "percent",
+          "error",
+          "backupFile",
+          "downloadName",
+          "startedAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "TranslationRef": {
+        "description": "Tham chiếu tới một bản dịch.",
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "link": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "locale",
+          "id",
+          "title",
+          "status",
+          "link"
+        ],
+        "type": "object"
+      },
+      "TwoFactorRecovery": {
+        "properties": {
+          "recoveryCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "recoveryCodes"
+        ],
+        "type": "object"
+      },
+      "TwoFactorSetup": {
+        "properties": {
+          "otpAuthUri": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpAuthUri"
+        ],
+        "type": "object"
+      },
+      "TwoFactorStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "recoveryCodesLeft": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "recoveryCodesLeft"
+        ],
+        "type": "object"
+      },
+      "TwoFactorVerifyRequest": {
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "remember": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "challenge",
+          "code"
+        ],
+        "type": "object"
+      },
+      "UnlockRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "type": "object"
+      },
+      "UnlockResult": {
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "WidgetDto": {
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "order": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "area",
+          "type",
+          "title",
+          "settings",
+          "order",
+          "locale"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Cms.Api | v1",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.1",
+  "paths": {
+    "/api/auth/2fa": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/disable": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/enable": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRecovery"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/setup": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetup"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/verify": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSessionResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMessage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminSessionResult"
+                    },
+                    {
+                      "properties": {
+                        "challenge": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "twoFactorRequired": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "twoFactorRequired",
+                        "challenge"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/login-extensions": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoginExtension"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/options": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LoginOptions"
+                    },
+                    {
+                      "properties": {
+                        "hidden": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "hidden"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/prefs": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/prefs/{key}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/JsonNode"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "restore",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSessionResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusTitleResult"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusTitleResult"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMessage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMessage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/sessions": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/sessions/revoke-others": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedSessions"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/sessions/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/ticket": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTicketResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusTitleResult"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/tokens": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApiTokenDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiTokenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenCreated"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/tokens/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/toolbar": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "object",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBarDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/public/archives": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArchiveRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/authors": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "Locale",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Include",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Exclude",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "MetaKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "MetaValue",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "OrderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Order",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PerPage",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPageOfAuthorDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/cache-vary": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheVaryResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/comments": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCommentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/comments/{postId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "postId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "perPage",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/csp": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CspPublic"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/csp-report": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/editor-render-stash": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/editor-render-token": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/forms": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormSubmitInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSubmissionResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/languages": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguagesResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/maintenance": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenancePublic"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/maintenance/bypass": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BypassResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BypassResult"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/media": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Mime",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Folder",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Include",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Exclude",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "OrderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Order",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PerPage",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPageOfMediaDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/menus/id/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/menus/{location}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/not-found": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotFoundInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/patterns/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatternDocument"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/posts": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "Type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Types",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Locale",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Taxonomy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "TaxQuery",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "MetaQuery",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "AuthorId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Include",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Exclude",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ParentId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ParentIn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ParentNotIn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Offset",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "NoTotal",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Fields",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Sticky",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "StickyFirst",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Content",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PerPage",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "OrderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Order",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "After",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Before",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Year",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Month",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "OrderByMeta",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Context",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicPageOfPostDto"
+                    },
+                    {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "page": {
+                          "format": "int32",
+                          "type": "integer"
+                        },
+                        "total": {
+                          "format": "int32",
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "format": "int32",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "page",
+                        "totalPages"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/posts/facets": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "Type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Types",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Locale",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Taxonomy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "TaxQuery",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "MetaQuery",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "AuthorId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Include",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Exclude",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ParentId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ParentIn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ParentNotIn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Offset",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "NoTotal",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Fields",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Sticky",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "StickyFirst",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Content",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PerPage",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "OrderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Order",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "After",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Before",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Year",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Month",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "OrderByMeta",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Context",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "facets",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacetResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/posts/id/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/posts/{id}/unlock": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusTitleResult"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/posts/{type}/{slug}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/preview": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolveResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleResult"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/resolve": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolveResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/site": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/site-transfer/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/public/site-transfer/{id}/download": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "206": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Partial Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/public/sitemap": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SitemapEntryDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/templates": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "draft",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTemplates"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/terms": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "Taxonomy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Locale",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Parent",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Include",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Exclude",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "HideEmpty",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "MetaKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "MetaValue",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "OrderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Order",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PerPage",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPageOfTermDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/terms/{taxonomy}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taxonomy",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hideEmpty",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TermDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/widgets/{area}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "area",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WidgetDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    }
+  }
+}

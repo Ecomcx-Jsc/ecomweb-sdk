@@ -1,24 +1,31 @@
 // Test của các gói (packages/*/test/*.test.ts|tsx) — không cần thêm thư viện: esbuild (có sẵn) bundle rồi chạy bằng node --test.
 //   node scripts/test.mjs            → mọi gói
 //   node scripts/test.mjs content    → một gói
+//   node scripts/test.mjs --core /path/to/core → đối chiếu ảnh chụp core trước khi chạy test
 //   UPDATE_SNAPSHOTS=1 node scripts/test.mjs theme-sdk   → ghi lại ảnh chụp HTML (xem kỹ diff trước khi commit)
 import { build } from "esbuild";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const only = process.argv[2];
-// Trong node_modules của repo: import "react"… tìm được thư viện (ESM không dùng NODE_PATH)
-mkdirSync(path.join(root, "node_modules", ".cache"), { recursive: true });
-const out = mkdtempSync(path.join(root, "node_modules", ".cache", "cms-sdk-test-"));
+const root = fileURLToPath(new URL("../", import.meta.url));
+const { positionals: [only], values } = parseArgs({ allowPositionals: true, options: { core: { type: "string" } } });
+const core = path.resolve(root, "../core/ecomweb");
+const snapshot = values.core ?? (existsSync(path.join(core, "docs/api/openapi-public.json"))
+  ? core : path.join(root, "scripts/fixtures/openapi-public.json"));
+execFileSync(process.execPath, [path.join(root, "scripts/gen-api-types.mjs"), "--check", snapshot], { stdio: "inherit" });
+
 const entries = [];
 for (const pkg of readdirSync(path.join(root, "packages"))) {
   const dir = path.join(root, "packages", pkg, "test");
   if ((only && pkg !== only) || !existsSync(dir)) continue;
   for (const f of readdirSync(dir).filter((f) => /\.test\.tsx?$/.test(f))) entries.push(path.join(dir, f));
 }
+// Thư mục con của repo để Node tìm được các thư viện qua node_modules, kể cả khi đó là symlink.
+const out = mkdtempSync(path.join(root, ".cms-sdk-test-"));
 try {
   await build({
     entryPoints: entries, bundle: true, platform: "node", format: "esm", outdir: out, outbase: path.join(root, "packages"),
