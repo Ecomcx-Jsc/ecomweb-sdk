@@ -25,3 +25,24 @@ test("từ chối nội dung bị sửa, chữ ký của khoá khác, phiên b�
   assert.equal(verifyItem(other, ok), null);
   assert.equal(verifyItem(pem, item("1.26.0", payload)), null);
 });
+
+// @ts-expect-error — mã nguồn CLI là .mjs không có .d.ts
+import { recentReleases } from "../lib/store-cms.mjs";
+
+test("recentReleases: 5 bản ổn định mới nhất có gói build, bỏ bản yanked / thử nghiệm / chữ ký sai; có ngày + nhãn bảo mật", async () => {
+  const built = { url: "/b", sha256: "a".repeat(64) };
+  const mk = (v: string, extra: object = {}, packages: object = { built }) => ({ ...item(v, { kind: "core", version: v, packages, publishedAt: "2026-12-01T00:00:00Z", ...extra }), ...(extra as { yanked?: boolean }).yanked ? { yanked: true } : {} });
+  const items = [mk("1.9.0"), mk("1.10.0", { severity: "security" }), mk("1.11.0", { yanked: true }), mk("1.12.0-beta.1"), mk("1.8.0", {}, {}), mk("1.7.0"), mk("1.6.0"), mk("1.5.0"), mk("1.4.0"),
+    { ...mk("1.13.0"), signature: "AAAA" }];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify(items))) as typeof fetch;
+  try {
+    const list = await recentReleases({ storeUrl: "https://s.example", publicKey: pem });
+    assert.deepEqual(list.map((r: { version: string }) => r.version), ["1.10.0", "1.9.0", "1.7.0", "1.6.0", "1.5.0"]);
+    assert.equal(list[0].security, true);
+    assert.equal(list[1].security, false);
+    assert.equal(list[0].publishedAt, "2026-12-01T00:00:00Z");
+    globalThis.fetch = (async () => new Response("x", { status: 503 })) as typeof fetch;
+    await assert.rejects(recentReleases({ storeUrl: "https://s.example", publicKey: pem }), /HTTP 503/);
+  } finally { globalThis.fetch = real; }
+});

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
-import { builtFromStore } from "./store-cms.mjs";
+import { builtFromStore, recentReleases } from "./store-cms.mjs";
 import { c, run } from "./util.mjs";
 
 /** Tuỳ chọn của chính lệnh install — không chuyển cho script. */
@@ -27,8 +27,37 @@ export function scriptArgs(args, allow) {
   return out;
 }
 
-/** Hỏi khi chạy không tuỳ chọn: cách cài (bắt buộc) và tên miền (bỏ qua được — đặt sau ở Cài đặt › Chung). */
-async function ask(args) {
+/** Một dòng trong danh sách chọn bản: "1) 1.52.0 — 10/12/2026 — bản vá bảo mật". */
+export function versionLine(r, i) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.publishedAt ?? "");
+  return `  ${i + 1}) ${r.version}${m ? ` — ${m[3]}/${m[2]}/${m[1]}` : ""}${r.security ? " — bản vá bảo mật" : ""}${i === 0 ? " (mới nhất)" : ""}`;
+}
+
+/** Số người cài gõ → chỉ số trong danh sách; Enter = 0 (mới nhất); sai → -1. */
+export function parseChoice(answer, count) {
+  const a = answer.trim();
+  if (!a) return 0;
+  return /^\d+$/.test(a) && +a >= 1 && +a <= count ? +a - 1 : -1;
+}
+
+/**
+ * Hỏi phiên bản: 5 bản ổn định mới nhất từ Store, Enter = mới nhất. Trả về số bản đã chọn, hoặc undefined (= bản mới nhất)
+ * khi Store không trả lời — chỉ báo nhẹ, không dừng cài. `rl` có `question()`, `list` trả danh sách (đều thay được khi test).
+ */
+export async function pickVersion(rl, list, say = console.log) {
+  let releases;
+  try { releases = await list(); } catch { releases = []; }
+  if (!releases.length) { say("Chưa xem được danh sách phiên bản từ Store — sẽ cài bản mới nhất."); return undefined; }
+  say(`Cài phiên bản nào?\n${releases.map(versionLine).join("\n")}`);
+  for (;;) {
+    const i = parseChoice(await rl.question(`Chọn 1-${releases.length} (Enter = bản mới nhất): `), releases.length);
+    if (i >= 0) return releases[i].version;
+    say(`Chưa đúng — gõ một số từ 1 đến ${releases.length}, hoặc Enter để lấy bản mới nhất.`);
+  }
+}
+
+/** Hỏi khi chạy không tuỳ chọn: cách cài (bắt buộc), tên miền (bỏ qua được — đặt sau ở Cài đặt › Chung) và phiên bản. */
+async function ask(args, list) {
   if (!process.stdin.isTTY) throw new Error("Chọn cách cài: ecomweb install --docker (Docker) hoặc --systemd (cài thẳng lên Linux, không Docker)");
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
@@ -43,18 +72,22 @@ async function ask(args) {
       if (!a) break;
       if (isDomain(a)) domain = a; else console.log("Tên miền chưa đúng (vd shop.example.com)");
     }
-    return { mode, domain };
+    const version = typeof args.version === "string" ? undefined : await pickVersion(rl, list);
+    return { mode, domain, version };
   } finally { rl.close(); }
 }
 
 /** Tên miền dạng shop.example.com (không giao thức, không đường dẫn). */
 export const isDomain = (d) => /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d);
 
-export async function install(args) {
+/** Store và khoá công khai theo tuỳ chọn / biến môi trường (dùng chung cho câu hỏi phiên bản và lúc tải gói). */
+const storeOf = (args) => ({ storeUrl: args.store ?? process.env.STORE_URL, publicKey: args["store-key"] ? fs.readFileSync(String(args["store-key"]), "utf8") : process.env.STORE_PUBLIC_KEY });
+
+export async function install(args, list = () => recentReleases(storeOf(args))) {
   if (args.docker && args.systemd) throw new Error("Chọn một: --docker hoặc --systemd");
   if (process.platform === "win32") throw new Error("Windows: mở Ubuntu (WSL2, đã bật tích hợp Docker Desktop) rồi chạy lệnh này trong đó — xem docs/deploy-windows.md");
   // Thiếu cách cài → hỏi (kèm tên miền); có sẵn thì không hỏi gì (chạy được trong script / cloud-init)
-  if (!args.docker && !args.systemd) { const a = await ask(args); args = { ...args, [a.mode]: true, ...(a.domain ? { domain: a.domain } : {}) }; }
+  if (!args.docker && !args.systemd) { const a = await ask(args, list); args = { ...args, [a.mode]: true, ...(a.domain ? { domain: a.domain } : {}), ...(a.version ? { version: a.version } : {}) }; }
   if (typeof args.domain === "string" && !isDomain(args.domain.toLowerCase())) throw new Error(`--domain: tên miền chưa đúng (${args.domain}) — vd shop.example.com`);
   const mode = args.docker ? "docker" : "systemd";
   if (mode === "systemd" && process.platform !== "linux") throw new Error("Cài thẳng (systemd) chỉ có trên Linux — trên máy này dùng --docker");
@@ -63,7 +96,7 @@ export async function install(args) {
   // --store-key: file khoá công khai (PEM) của Store riêng — giống deploy/baremetal/install.sh
   if (args.store && typeof args["store-key"] !== "string") throw new Error("--store cần --store-key <file khoá công khai PEM, lấy ở <Store>/api/public-key>");
   if (args.store && mode === "docker") throw new Error("Store riêng với Docker: cài như thường rồi đặt STORE_URL, STORE_PUBLIC_KEY trong .env (xem .env.prod.example)");
-  const store = { storeUrl: args.store ?? process.env.STORE_URL, publicKey: args["store-key"] ? fs.readFileSync(String(args["store-key"]), "utf8") : process.env.STORE_PUBLIC_KEY, version: typeof args.version === "string" ? args.version : undefined, log };
+  const store = { ...storeOf(args), version: typeof args.version === "string" ? args.version : undefined, log };
 
   if (mode === "systemd") {
     // Gói giải nén ra thư mục tạm; deploy/baremetal/install.sh tự chép bản vào /opt/ecomweb/releases/<bản>
