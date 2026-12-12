@@ -14,9 +14,10 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { composeFiles, legacyCompose, OVERLAY, sharedCompose, sharedEnv, sharedOverlay } from "./env-compose.mjs";
 import { DEFAULT_ENV_PORT, probePort } from "./env-ports.mjs";
 import { cmsFromStore } from "./store-cms.mjs";
-import { c, readJson, run, write } from "./util.mjs";
+import { c, findCmsRepo, readJson, run, write } from "./util.mjs";
 
 const cliDir = path.dirname(fileURLToPath(import.meta.url));
 /** Image dựng sẵn của CMS: một image cho mọi vai trò (ECOMWEB_ROLE) — đổi bằng --image hoặc biến CMS_IMAGE. */
@@ -51,60 +52,6 @@ export function findEnv(start = process.cwd()) {
   }
 }
 
-const compose = (o) => `
-# Sinh bởi create-ecomweb env — môi trường thử cho theme/plugin. Không dùng cho website thật.
-name: ${o.project}
-services:
-  init:
-    image: alpine:3.20
-    command: ["/bin/sh", "/init-secrets.sh"]
-    volumes: [secrets:/secrets, ./init-secrets.sh:/init-secrets.sh:ro]
-    restart: "no"
-  postgres:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    depends_on: { init: { condition: service_completed_successfully } }
-    environment: { POSTGRES_USER: cms, POSTGRES_DB: cms, POSTGRES_PASSWORD_FILE: /secrets/db_password }
-    volumes: [pgdata:/var/lib/postgresql/data, secrets:/secrets:ro]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U cms"], interval: 3s, retries: 40 }
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, retries: 20 }
-  api:
-${o.buildDir ? `    build: { context: ${JSON.stringify(o.buildDir)}, dockerfile: deploy/Dockerfile }\n    image: cms-env:local` : `    image: ${o.apiImage}`}
-    restart: unless-stopped
-    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
-    environment:
-      ECOMWEB_ROLE: api
-      CMS_SECRETS_DIR: /secrets
-      ConnectionStrings__Redis: redis:6379
-      Storage__PublicMediaUrl: ${o.url}/uploads
-      Frontend__PublicUrl: ${o.url}
-      Frontend__RevalidateUrl: http://builder:3000/api/revalidate
-      Extensions__BuilderUrl: http://builder:4100
-      Extensions__CallbackBaseUrl: http://api:8080
-      Setup__AdminUrl: ${o.url}/admin
-      Security__TrustedProxyHosts__0: caddy
-      Cors__Origins__0: ${o.url}
-      Security__FrameAncestors__0: ${o.url}
-    volumes: [storage:/data, secrets:/secrets:ro]
-  builder:
-${o.buildDir ? `    build: { context: ${JSON.stringify(o.buildDir)}, dockerfile: deploy/Dockerfile }\n    image: cms-env:local` : `    image: ${o.builderImage}`}
-    restart: unless-stopped
-    depends_on: [api]
-    environment: { ECOMWEB_ROLE: builder, CMS_SECRETS_DIR: /secrets, CMS_API_URL: http://api:8080, ADMIN_ORIGINS: ${o.url}, WEB_WORKERS: "1", TRUSTED_PROXY_HOSTS: caddy${o.dev ? ", BUILDER_MODE: dev, BUILDER_DEV_SERVER: \"1\"" : ""} }
-    volumes: [storage:/data, secrets:/secrets:ro${(o.mounts ?? []).map((m) => `, ${JSON.stringify(`${m.dir}:${m.target}:ro`)}`).join("")}]
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    depends_on: [api, builder]
-    environment: { SITE_ADDRESS: ":80" }
-    ports: ["${o.port}:80"]
-    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro]
-volumes: { pgdata: {}, storage: {}, secrets: {} }
-`;
-
 async function waitFor(url, seconds) {
   const until = Date.now() + seconds * 1000;
   while (Date.now() < until) {
@@ -119,7 +66,7 @@ export async function env(action, args) {
   const credFile = path.join(dir, "credentials.json");
   const saved = readJson(credFile);
   const project = saved?.project ?? `cms-dev-${crypto.createHash("sha1").update(dir).digest("hex").slice(0, 6)}`;
-  const dc = (...a) => run("docker", ["compose", "-f", path.join(dir, "docker-compose.yml"), ...a], { quiet: true });
+  const dc = (...a) => run("docker", ["compose", ...composeFiles(dir), ...a], { quiet: true });
 
   if (action === "up") {
     const port = Number(args.port ?? saved?.port ?? DEFAULT_ENV_PORT);
@@ -133,35 +80,60 @@ export async function env(action, args) {
     const mounts = dev ? devMounts(args) : [];
     // Môi trường đang chạy dùng lại cổng của nó; môi trường mới thì cổng phải trống
     if (!saved && (await probePort(port)) !== "free") throw new Error(`Cổng ${port} đang được dùng — chọn cổng khác: create-ecomweb env up --port ${port + 1}`);
-    write(path.join(dir, "docker-compose.yml"), compose({ project, port, url, apiImage, builderImage, dev, buildDir, mounts }));
-    write(path.join(dir, "Caddyfile"), asset("Caddyfile"));
-    write(path.join(dir, "init-secrets.sh"), asset("init-secrets.sh"));
     write(path.join(dir, ".gitignore"), "*\n"); // tài khoản & cấu hình máy, không đưa vào git
     if (dev) {
       console.log(c.cyan(`• Chế độ dev: website chạy next dev${mounts.length ? `, gắn ${mounts.map((m) => `${m.kind} ${m.slug}`).join(", ")}` : ""}`));
       if (!mounts.length) console.log(c.yellow("  ! Không thấy theme.json/plugin.json (có phần website) trong thư mục này — chạy lệnh ở thư mục chứa theme/plugin hoặc dùng --mount"));
     }
+    // File compose: của core nếu CMS có (xem env-compose.mjs), không thì bản tự sinh. Ghi lại sau khi biết image / mã nguồn cuối cùng.
+    const stack = {};
+    const writeStack = async () => {
+      // Một image cho mọi dịch vụ (CMS ≥ 1.25); hai image (1.24 trở về trước) thì chắc chắn không có file chung
+      const image = buildDir ? "cms-env:local" : apiImage;
+      const shared = buildDir || apiImage === builderImage
+        ? await sharedCompose({ buildDir, storeDir: stack.storeDir, image: buildDir ? null : apiImage, repoDir: findCmsRepo() })
+        : null;
+      const overlay = path.join(dir, OVERLAY);
+      fs.rmSync(overlay, { force: true });
+      if (shared) {
+        write(path.join(dir, "docker-compose.yml"), shared);
+        write(path.join(dir, ".env"), sharedEnv({ project, image, port, url, dev }));
+        const extra = sharedOverlay({ mounts, buildDir });
+        if (extra) write(overlay, extra);
+        stack.shared = true;
+        return;
+      }
+      stack.shared = false;
+      console.log(c.dim("  CMS này chưa có file compose dùng chung (deploy/dev) — dùng file tự sinh của create-ecomweb"));
+      write(path.join(dir, "docker-compose.yml"), legacyCompose({ project, port, url, apiImage, builderImage, dev, buildDir, mounts }));
+      write(path.join(dir, "Caddyfile"), asset("Caddyfile"));
+      write(path.join(dir, "init-secrets.sh"), asset("init-secrets.sh"));
+      fs.rmSync(path.join(dir, ".env"), { force: true }); // .env của lần chạy bằng file chung không áp cho file cũ
+    };
     if (buildDir) {
+      await writeStack();
       console.log(c.cyan(`• Build image từ mã nguồn ${buildDir} (lần đầu vài phút)…`));
-      await dc("build");
+      await dc("build", ...(stack.shared ? ["api"] : []));
     } else {
       const local = async (img) => run("docker", ["image", "inspect", img], { quiet: true }).then(() => true, () => false);
       const missing = [];
-      if (!(await local(apiImage))) missing.push("api");
-      if (builderImage !== apiImage && !(await local(builderImage))) missing.push("builder");
+      if (!(await local(apiImage))) missing.push(apiImage);
+      if (builderImage !== apiImage && !(await local(builderImage))) missing.push(builderImage);
       if (missing.length) console.log(c.cyan(`• Kéo image ${apiImage}…`));
-      try { if (missing.length) await dc("pull", ...missing); }
+      try { for (const img of missing) await run("docker", ["pull", img], { quiet: true }); }
       catch (e) {
         // Không có image (chưa phát hành, bị xoá, đổi tên, registry lỗi): lấy gói đã build từ Store (đã ký) và dựng image tại máy
         console.log(c.yellow(`  ! Không kéo được image ${apiImage} — lấy CMS từ Store`));
         try {
-          ({ apiImage, builderImage } = await cmsFromStore(dir, { storeUrl: args.store ?? process.env.STORE_URL, publicKey: process.env.STORE_PUBLIC_KEY, log: (m) => console.log(c.cyan(m)) }));
+          const got = await cmsFromStore(dir, { storeUrl: args.store ?? process.env.STORE_URL, publicKey: process.env.STORE_PUBLIC_KEY, log: (m) => console.log(c.cyan(m)) });
+          ({ apiImage, builderImage } = got);
+          stack.storeDir = got.src;
         } catch (f) {
           throw new Error(`Không kéo được image CMS (${apiImage}) và không lấy được CMS từ Store: ${f.message}\n`
             + `  Có mã nguồn CMS: create-ecomweb env up --build <thư-mục-mã-nguồn>\n  Hoặc chỉ định image khác: --image …\n  Chi tiết image: ${e.message.split("\n").slice(-2).join(" ")}`);
         }
-        write(path.join(dir, "docker-compose.yml"), compose({ project, port, url, apiImage, builderImage, dev, buildDir, mounts }));
       }
+      await writeStack();
     }
     try { await dc("up", "-d"); }
     catch (e) {
@@ -223,7 +195,7 @@ export async function env(action, args) {
     const extra = (args._ ?? []).slice(2);
     const service = extra.find((x) => !x.startsWith("-"));
     const follow = args.follow || extra.includes("-f");
-    await run("docker", ["compose", "-f", path.join(dir, "docker-compose.yml"), "logs", "--tail", "200", ...(follow ? ["-f"] : []), ...(service ? [service] : [])], { quiet: false });
+    await run("docker", ["compose", ...composeFiles(dir), "logs", "--tail", "200", ...(follow ? ["-f"] : []), ...(service ? [service] : [])], { quiet: false });
     return;
   }
   if (action === "status") {
