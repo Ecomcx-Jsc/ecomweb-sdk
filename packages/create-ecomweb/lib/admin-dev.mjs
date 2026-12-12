@@ -3,6 +3,7 @@
 import http from "node:http";
 import path from "node:path";
 import { adminBuildOptions } from "./pack.mjs";
+import fs from "node:fs";
 import { c, readJson } from "./util.mjs";
 
 export const DEFAULT_HMR_PORT = 5294;
@@ -10,6 +11,25 @@ export const DEFAULT_HMR_PORT = 5294;
 /** Câu lệnh dán vào Console của admin dev (http://localhost:5293) để admin nạp plugin từ dev server này. */
 export function enableSnippet(slug, port) {
   return `localStorage.setItem("ecomweb.devPlugins", JSON.stringify({ ...JSON.parse(localStorage.getItem("ecomweb.devPlugins") || "{}"), "${slug}": "http://localhost:${port}" })); location.reload()`;
+}
+
+/** Địa chỉ website của `env up` gần nhất (.cms-env/credentials.json, hoặc HTTP_PORT trong .cms-env/.env), hoặc null. */
+export function envSiteUrl(start = process.cwd()) {
+  for (let dir = path.resolve(start); ; dir = path.dirname(dir)) {
+    const cred = readJson(path.join(dir, ".cms-env", "credentials.json"));
+    if (cred?.url) return String(cred.url).replace(/\/+$/, "");
+    if (cred?.port) return `http://localhost:${cred.port}`;
+    try {
+      const port = /^HTTP_PORT=(\d+)\s*$/m.exec(fs.readFileSync(path.join(dir, ".cms-env", ".env"), "utf8"))?.[1];
+      if (port) return `http://localhost:${port}`;
+    } catch { /* chưa có .env */ }
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+/** Link mở admin của môi trường thử: admin hỏi xác nhận rồi nạp plugin từ dev server này (không cần dán Console). */
+export function devLink(siteUrl, slug, port) {
+  return `${siteUrl}/admin/?devPlugin=${slug}@${port}`;
 }
 
 /** Dev server: GET /index.js (bundle mới nhất), GET /events (SSE: "reload" sau mỗi lần build xong). Trả { port, close }. */

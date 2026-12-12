@@ -28,3 +28,15 @@ test("dev --hmr: phục vụ bundle, build lại + báo reload khi sửa file; c
     await reader.cancel();
   } finally { child.kill(); }
 });
+
+test("dev --hmr in link ?devPlugin=slug@cổng theo cổng của .cms-env; không có .cms-env thì in lệnh Console", async () => {
+  const { devLink, envSiteUrl } = await import(path.join(process.env.SDK_ROOT!, "packages", "create-ecomweb", "lib", "admin-dev.mjs"));
+  assert.equal(devLink("http://localhost:18095", "my-plugin", 5294), "http://localhost:18095/admin/?devPlugin=my-plugin@5294");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ecw-link-"));
+  fs.mkdirSync(path.join(dir, ".cms-env"));
+  const sub = path.join(dir, "plugin"); fs.mkdirSync(sub);
+  fs.writeFileSync(path.join(dir, ".cms-env", ".env"), "COMPOSE_PROJECT_NAME=x\nHTTP_PORT=18095\n");
+  assert.equal(envSiteUrl(sub), "http://localhost:18095");
+  fs.writeFileSync(path.join(dir, ".cms-env", "credentials.json"), JSON.stringify({ url: "http://localhost:18100/", port: 18100 }));
+  assert.equal(envSiteUrl(sub), "http://localhost:18100"); // credentials.json ưu tiên
+});
