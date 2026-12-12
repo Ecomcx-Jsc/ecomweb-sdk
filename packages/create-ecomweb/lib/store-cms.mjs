@@ -31,16 +31,29 @@ export function verifyItem(publicKeyPem, item) {
 const core = (v) => v.split("-")[0].split(".").map(Number);
 const newer = (a, b) => { const x = core(a), y = core(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 
-/** Latest stable release (or `version` when the Store still has it) with a built package, signature checked against the Store key. */
-async function pickRelease({ storeUrl, publicKey, version }) {
+/** Stable, not yanked releases with a built package, signature checked against the Store key - newest first. */
+async function loadReleases({ storeUrl, publicKey }) {
   const store = (storeUrl || OFFICIAL_STORE).replace(/\/$/, "");
   const key = publicKey || (store === OFFICIAL_STORE ? OFFICIAL_PUBLIC_KEY : "");
   if (!key) throw new Error(`Store ${store}: cần khoá công khai của Store (STORE_PUBLIC_KEY, lấy ở ${store}/api/public-key) để kiểm chữ ký`);
   const r = await fetch(`${store}/api/core/releases`, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error(`Store ${store}: HTTP ${r.status}`);
   const releases = (await r.json()).filter((x) => !x.yanked && typeof x.version === "string" && !x.version.includes("-"))
-    .map((x) => verifyItem(key, x)).filter((x) => x?.packages?.built);
-  const release = releases.find((x) => x.version === version) ?? releases.sort((a, b) => newer(b.version, a.version))[0];
+    .map((x) => verifyItem(key, x)).filter((x) => x?.packages?.built)
+    .sort((a, b) => newer(b.version, a.version));
+  return { releases, store };
+}
+
+/** The 5 (or `n`) newest installable releases for the install question: { version, publishedAt, security }. */
+export async function recentReleases(opts, n = 5) {
+  const { releases } = await loadReleases(opts);
+  return releases.slice(0, n).map((r) => ({ version: r.version, publishedAt: r.publishedAt ?? null, security: r.severity === "security" }));
+}
+
+/** Latest stable release (or `version` when the Store still has it) with a built package. */
+async function pickRelease({ storeUrl, publicKey, version }) {
+  const { releases, store } = await loadReleases({ storeUrl, publicKey });
+  const release = releases.find((x) => x.version === version) ?? releases[0];
   if (!release) throw new Error(`Store ${store} chưa có bản phát hành ổn định có gói đã build (hoặc chữ ký không khớp khoá)`);
   const built = release.packages.built;
   if (!built.url?.startsWith("/") || !/^[a-f0-9]{64}$/.test(built.sha256 ?? "")) throw new Error(`Bản ${release.version}: thông tin gói không hợp lệ`);
