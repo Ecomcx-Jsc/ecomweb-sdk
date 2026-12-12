@@ -1,5 +1,6 @@
 import { createFetchKit, isFetchKitError } from "next-fetch-kit";
 import type { Author, PostContentDoc, CommentPage, Media, Menu, Post, ResolveResult, Site, Term, WidgetInstance } from "./types";
+import type { components, paths } from "./generated/public-api";
 import { getRequestLocale } from "./locale";
 import { deprecated } from "./utils";
 
@@ -175,46 +176,40 @@ export interface MetaQuery {
   clauses: MetaQueryClause[];
 }
 
-export interface PostQuery {
-  /** Mặc định: ngôn ngữ của request hiện tại. */
-  locale?: string;
-  type?: string; taxonomy?: string; term?: string; authorId?: number; search?: string;
-  /** Lọc nhiều post type cùng lúc (bài viết + trang + job...). Gộp với `type`. */
+type Schemas = components["schemas"];
+type PublicGetPath = "/api/public/posts" | "/api/public/terms" | "/api/public/authors" | "/api/public/media" | "/api/public/comments/{postId}";
+type CamelCaseKeys<T> = { [K in keyof T as Uncapitalize<K & string>]: T[K] };
+type QueryFor<P extends PublicGetPath> = CamelCaseKeys<NonNullable<paths[P]["get"]["parameters"]["query"]>>;
+
+type PostQueryParams = QueryFor<"/api/public/posts">;
+
+/** Tham số truy vấn bài. SDK chuyển mảng id thành chuỗi CSV và bộ lọc phức tạp thành JSON. */
+export interface PostQuery extends Omit<PostQueryParams,
+  "types" | "taxQuery" | "metaQuery" | "include" | "exclude" | "parentIn" | "parentNotIn" | "fields" | "content" | "orderBy" | "order" | "after" | "before"> {
+  /** Lọc nhiều post type cùng lúc (bài viết + trang + job…). Gộp với `type`. */
   types?: string[];
   /** Lọc nhiều taxonomy cùng lúc — thay cho taxonomy/term khi cần AND/OR nhiều điều kiện. */
   taxQuery?: TaxQueryClause[];
   /** Lọc theo trường tuỳ biến; chạy trong cơ sở dữ liệu trên chỉ mục GIN của posts.meta. */
   metaQuery?: MetaQuery;
-  /** Chỉ lấy bài thuộc ngữ cảnh này (plugin tự lọc thêm qua filter posts.query). */
-  context?: string;
-  include?: number[]; exclude?: number[]; parentId?: number;
+  include?: number[]; exclude?: number[];
   /** Bài con của một trong các id này / không thuộc các id này (post_parent__in / __not_in). */
   parentIn?: number[]; parentNotIn?: number[];
-  /** Bỏ qua N bài đầu trước khi phân trang (cộng với (page-1)*perPage) — vd 5 bài nổi bật rồi mới phân trang. */
-  offset?: number;
-  /** true = không đếm tổng (nhanh hơn): `total` = số bài trả về, `totalPages` = page. Cho Tin liên quan, slider, top N. */
-  noTotal?: boolean;
-  /** true = chỉ bài ghim, false = bỏ bài ghim. */
-  sticky?: boolean;
-  /** Kèm nội dung đầy đủ (post.content). Mặc định không — danh sách chỉ cần tiêu đề, sapo, ảnh, giúp trang nhẹ và nhanh. */
+  /** Bỏ qua N bài đầu trước khi phân trang (cộng với (page-1)*perPage). */
+  offset?: PostQueryParams["offset"];
+  /** true = không đếm tổng: `total` = số bài trả về, `totalPages` = page. */
+  noTotal?: PostQueryParams["noTotal"];
+  /** Kèm nội dung đầy đủ (post.content). Mặc định không. */
   withContent?: boolean;
-  /**
-   * `include` = đúng thứ tự mảng `include`; `relevance` = theo độ khớp với `search` (trang tìm kiếm dùng mặc định); `rand` = ngẫu nhiên (kết quả vẫn được
-   * cache, đổi khi cache hết hạn hoặc nội dung đổi).
-   */
-  page?: number; perPage?: number; orderBy?: "date" | "title" | "modified" | "menu_order" | "comment_count" | "id" | "slug" | "rand" | "include" | "relevance"; order?: "asc" | "desc";
-  /** Ngày đăng từ (gồm cả mốc), ISO-8601 hoặc Date — vd sự kiện / tin tức từ đầu năm học. */
+  /** `include` = theo thứ tự mảng `include`; `relevance` = độ khớp với `search`; `rand` = ngẫu nhiên (theo cache). */
+  orderBy?: "date" | "title" | "modified" | "menu_order" | "comment_count" | "id" | "slug" | "rand" | "include" | "relevance";
+  order?: "asc" | "desc";
+  /** Ngày đăng từ (gồm cả mốc), ISO-8601 hoặc Date. */
   after?: string | Date;
   /** Ngày đăng trước (không gồm mốc). */
   before?: string | Date;
-  /** Năm đăng (UTC); kèm `month` 1–12 để lấy một tháng — trang lưu trữ. */
-  year?: number;
-  month?: number;
-  /**
-   * Sắp xếp theo một khoá meta đã khai báo `filterable` (vd `"gia"`, `"job_deadline"`) — thay cho `orderBy`.
-   * Khoá chưa khai báo trả 422 (không có chỉ mục thì sắp xếp phải quét toàn bảng).
-   */
-  orderByMeta?: string;
+  /** Sắp xếp theo khoá meta khai báo `filterable`. Khoá chưa khai báo trả 422. */
+  orderByMeta?: PostQueryParams["orderByMeta"];
   /**
    * Tham số bộ lọc phụ do plugin đọc (filter `posts.query`, `PostQueryData.Query`): chỉ nhận khoá `fq_…`, giá trị ≤ 100 ký tự —
    * vd plugin bán hàng đọc `fq_price_min`, `fq_price_max`, `fq_sale`, `fq_stock`, `fq_sort=price_asc`. Khối Query bật "Nhận bộ lọc từ thanh lọc" tự chuyển các `fq_…` trên URL vào đây.
@@ -232,7 +227,7 @@ export const getPosts = async ({ withContent, ...q }: PostQuery = {}) => {
   // Bóc tách TRONG thân hàm, không phải trong tham số: chữ ký đã công bố của getPosts nằm trong baseline
   // hợp đồng (api/theme-sdk.txt) nên thêm tên vào tham số là đổi một dòng đã ký (CI coi là phá hợp đồng).
   const { taxQuery, metaQuery, extra, ...rest } = q;
-  return cmsFetch<{ items: Post[]; total: number; page: number; totalPages: number }>("/posts", { tags: ["posts"], query: clean({
+  return cmsFetch<ListPage<Post>>("/posts", { tags: ["posts"], query: clean({
     ...postQueryParams(rest),
     ...Object.fromEntries(Object.entries(extra ?? {}).filter(([k, v]) => /^fq_[a-z0-9_-]{1,40}$/i.test(k) && typeof v === "string" && v.length <= 100)),
     // Bộ lọc phức tạp đi dạng JSON — core phân tích và áp thẳng vào câu SQL (không lọc bằng bộ nhớ).
@@ -262,7 +257,7 @@ export async function getAdjacentPost(post: Pick<Post, "id" | "type" | "publishe
  */
 export const getPostIds = async ({ withContent: _w, ...q }: PostQuery = {}) => {
   const { taxQuery, metaQuery, ...rest } = q;
-  return cmsFetch<{ items: number[]; total: number; page: number; totalPages: number }>("/posts", { tags: ["posts"], query: clean({
+  return cmsFetch<ListPage<number>>("/posts", { tags: ["posts"], query: clean({
     ...postQueryParams(rest), fields: "ids",
     taxQuery: taxQuery?.length ? JSON.stringify(taxQuery) : undefined,
     metaQuery: metaQuery?.clauses?.length ? JSON.stringify(metaQuery) : undefined,
@@ -279,11 +274,13 @@ function postQueryParams(q: Omit<PostQuery, "taxQuery" | "metaQuery" | "withCont
 }
 
 /** Một trang của danh sách công khai (term, tác giả, media). */
-export interface ListPage<T> { items: T[]; total: number; page: number; totalPages: number }
+export interface ListPage<T> extends Omit<Schemas["PublicPageOfPostDto"], "items"> { items: T[] }
 
+type FacetValueDto = Schemas["FacetValue"];
 /** Một giá trị facet: slug term (facet phân loại) hoặc giá trị meta, kèm số bài. */
-export interface FacetValue { value: string; count: number; termId?: number | null; name?: string | null; parentId?: number | null }
-export interface FacetResult { total: number; facets: Record<string, FacetValue[]> }
+export interface FacetValue extends Pick<FacetValueDto, "value" | "count">,
+  Partial<Pick<FacetValueDto, "termId" | "name" | "parentId">> {}
+export interface FacetResult extends Omit<Schemas["FacetResult"], "facets"> { facets: Record<string, FacetValue[]> }
 
 /**
  * Đếm số bài theo từng giá trị (bộ lọc có số đếm: "Khoa CNTT (12)") trên đúng tập bài mà {@link getPosts} trả về với
@@ -302,20 +299,10 @@ export async function getFacets(facets: string[], query: Omit<PostQuery, "page" 
   } as Record<string, unknown>) });
 }
 
-export interface TermQuery {
+export interface TermQuery extends Omit<QueryFor<"/api/public/terms">, "taxonomy" | "include" | "exclude" | "orderBy" | "order"> {
   taxonomy: string;
-  locale?: string;
-  /** Tìm theo tên, không phân biệt dấu. */
-  search?: string;
-  /** Chỉ term con trực tiếp của term này; 0 = chỉ term gốc. */
-  parent?: number;
   include?: number[]; exclude?: number[];
-  hideEmpty?: boolean;
-  /** Chỉ term có meta khoá này (và đúng giá trị nếu có metaValue). */
-  metaKey?: string; metaValue?: string;
   orderBy?: "name" | "slug" | "count" | "id"; order?: "asc" | "desc";
-  /** perPage 1–500 (mặc định 100). */
-  page?: number; perPage?: number;
   /** Tham số thêm cho plugin (filter terms.query đọc trong Query). */
   params?: Record<string, string>;
 }
@@ -323,16 +310,9 @@ export interface TermQuery {
 export const queryTerms = async ({ params, ...q }: TermQuery) =>
   cmsFetch<ListPage<Term>>("/terms", { tags: ["terms"], query: clean({ ...params, ...q, locale: await loc(q.locale) }) });
 
-export interface AuthorQuery {
-  locale?: string;
-  /** Tìm theo tên hiển thị, không phân biệt dấu. */
-  search?: string;
+export interface AuthorQuery extends Omit<QueryFor<"/api/public/authors">, "include" | "exclude" | "orderBy" | "order"> {
   include?: number[]; exclude?: number[];
-  /** Lọc theo meta công khai (khoá khai báo `UserMeta` Public), vd metaKey "khoa". Khoá không công khai → 422. */
-  metaKey?: string; metaValue?: string;
   orderBy?: "name" | "post_count" | "id"; order?: "asc" | "desc";
-  /** perPage 1–100 (mặc định 20). */
-  page?: number; perPage?: number;
   /** Tham số thêm cho plugin (filter authors.query), vd plugin danh bạ thêm vai trò "giang-vien". */
   params?: Record<string, string>;
 }
@@ -343,16 +323,9 @@ export interface AuthorQuery {
 export const getAuthors = async ({ params, ...q }: AuthorQuery = {}) =>
   cmsFetch<ListPage<Author>>("/authors", { tags: ["authors"], query: clean({ ...params, ...q, locale: await loc(q.locale) }) });
 
-export interface MediaQuery {
-  /** Tìm theo tiêu đề, alt, chú thích, tên file — không phân biệt dấu. */
-  search?: string;
-  /** Tiền tố kiểu file: "image/", "video/", "application/pdf". */
-  mime?: string;
-  folder?: number;
+export interface MediaQuery extends Omit<QueryFor<"/api/public/media">, "include" | "exclude" | "orderBy" | "order"> {
   include?: number[]; exclude?: number[];
   orderBy?: "date" | "title" | "id" | "size"; order?: "asc" | "desc";
-  /** perPage 1–100 (mặc định 20). */
-  page?: number; perPage?: number;
   /** Tham số thêm cho plugin (filter media.query). */
   params?: Record<string, string>;
 }
@@ -404,7 +377,9 @@ export const getTemplates = async () => {
   const draft = await templateDraft();
   // Mỗi ngôn ngữ có thể có bản template / phần riêng (chưa có thì API trả bản mặc định)
   const locale = await getRequestLocale();
-  return cmsFetch<{ theme: string; templates: Record<string, PostContentDoc>; parts: Record<string, PostContentDoc> }>("/templates",
+  return cmsFetch<Omit<Schemas["PublicTemplates"], "templates" | "parts"> & {
+    templates: Record<string, PostContentDoc>; parts: Record<string, PostContentDoc>;
+  }>("/templates",
     draft ? { noStore: true, query: clean({ draft, locale }) } : { tags: ["templates"], query: clean({ locale }) });
 };
 
@@ -424,8 +399,8 @@ export const getMenuById = (id: number) => cmsFetch<Menu | null>(`/menus/id/${id
 export const getWidgets = async (area: string, locale?: string) =>
   cmsFetch<WidgetInstance[]>(`/widgets/${area}`, { tags: ["widgets"], query: clean({ locale: await loc(locale) }) });
 /** Tham số của {@link getComments}. Bỏ trống = theo Cài đặt › Thảo luận. */
-export interface CommentQuery {
-  page?: number; perPage?: number; order?: "asc" | "desc";
+export interface CommentQuery extends Omit<QueryFor<"/api/public/comments/{postId}">, "order"> {
+  order?: "asc" | "desc";
   /** Bài có mật khẩu: token mở khoá (giá trị cookie, xem {@link requestUnlock}). Có thì không cache. */
   unlock?: string;
 }
@@ -454,6 +429,6 @@ export async function requestUnlock(): Promise<string | undefined> {
 }
 /** Số bài theo tháng, mới nhất trước, kèm link trang lưu trữ (tương đương `wp_get_archives`). */
 export const getArchives = async (locale?: string) =>
-  cmsFetch<Array<{ year: number; month: number; count: number; link: string }>>("/archives", { tags: ["posts"], query: clean({ locale: await loc(locale) }) });
+  cmsFetch<Schemas["ArchiveRow"][]>("/archives", { tags: ["posts"], query: clean({ locale: await loc(locale) }) });
 /** Ngôn ngữ đang bật của website và ngôn ngữ mặc định. */
-export const getLanguages = () => cmsFetch<{ defaultLocale: string; languages: Array<{ code: string; name: string; isDefault: boolean; flag?: string }> }>("/languages", { tags: ["site"] });
+export const getLanguages = () => cmsFetch<Schemas["LanguagesResult"]>("/languages", { tags: ["site"] });

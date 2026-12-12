@@ -1,135 +1,104 @@
 import type { ComponentType, ReactNode } from "react";
+import type { components, paths } from "./generated/public-api";
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
 export type JsonObject = { [k: string]: JsonValue };
 
-export interface Author {
-  id: number; name: string; slug: string; avatarUrl?: string | null; bio?: string | null;
+type Schemas = components["schemas"];
+// Theme có thể tạo dữ liệu mẫu hoặc đọc từ core cũ thiếu một số trường của hợp đồng hiện tại.
+type OptionalFields<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+
+/**
+ * Kiểu theo hợp đồng OpenAPI công khai của core. Dùng `PublicApi["paths"]` để tra phương thức,
+ * tham số, body và phản hồi. Dùng `PublicApi["components"]["schemas"]` để tra DTO.
+ * @example import type { PublicApi } from "@ecomcx/ecomweb-theme-sdk"; type SiteResponse = PublicApi["paths"]["/api/public/site"]["get"]["responses"][200]["content"]["application/json"];
+ */
+export type PublicApi = { paths: paths; components: components };
+
+export interface Author extends OptionalFields<Omit<Schemas["AuthorDto"], "meta" | "extra">, "avatarUrl" | "bio" | "postCount"> {
   /** Meta công khai của thành viên (plugin khai báo `UserMeta` Public), vd `{ khoa: "cntt" }`. */
   meta?: JsonObject;
-  /** Số bài đã đăng — chỉ có trong danh sách {@link getAuthors}. */
-  postCount?: number | null;
   /** Dữ liệu plugin thêm qua filter api.author.response. */
   extra?: JsonObject;
 }
 
-export interface MediaSize { url: string; width: number; height: number; webpUrl?: string | null }
-export interface Media {
-  id: number; url: string; fileName: string; mimeType: string; size: number;
-  width?: number | null; height?: number | null; alt: string; caption: string;
+export interface MediaSize extends OptionalFields<Schemas["MediaSizeDto"], "webpUrl"> {}
+export interface Media extends OptionalFields<Omit<Schemas["MediaDto"], "sizes">,
+  "width" | "height" | "webpUrl" | "posterUrl" | "duration" | "focalX" | "focalY" | "title" | "createdAt" |
+  "processing" | "processingError" | "videoAction" | "originalSize" | "folderId" | "uploadedBy" | "edited" | "trashedAt" | "private"> {
   sizes: Record<string, MediaSize>;
-  /** Bản WebP của ảnh gốc. */
-  webpUrl?: string | null;
-  /** Video: ảnh poster (CMS ≥ 1.37). */
-  posterUrl?: string | null;
-  /** Video: thời lượng (giây). */
-  duration?: number | null;
-  /** Điểm lấy nét 0–1 (object-position). */
-  focalX?: number | null; focalY?: number | null;
-  title?: string;
-  createdAt?: string;
 }
 
-export interface Term {
-  id: number; taxonomy: string; name: string; slug: string; locale: string; description: string;
-  parentId?: number | null; count: number; link: string; meta: JsonObject;
+export interface Term extends OptionalFields<Omit<Schemas["TermDto"], "meta" | "extra">, "parentId" | "translationGroup"> {
+  meta: JsonObject;
   /** Dữ liệu plugin thêm vào qua filter api.term.response (vd extra.seo). */
   extra?: JsonObject;
 }
 
-/** Một block nội dung. Hiện tại core có: richtext (TipTap JSON) và html. */
 /** Định dạng nội dung của CMS — xem @ecomcx/ecomweb-content. */
 export type { Block, ContentDoc as PostContentDoc, RichNode, RichMark } from "@ecomcx/ecomweb-content";
 import type { Block, ContentDoc as PostContentDoc } from "@ecomcx/ecomweb-content";
 
-export interface TranslationRef { locale: string; id: number; title: string; status: string; link: string }
+type Translation = Schemas["TranslationRef"];
+export interface TranslationRef extends Translation {}
 
-export interface Post {
-  id: number; type: string; title: string; slug: string; status: string;
-  /** Mã ngôn ngữ của bài, vd "vi". */
-  locale: string;
+export interface Post extends OptionalFields<Omit<Schemas["PostDto"], "content" | "author" | "featuredMedia" | "meta" | "terms" | "extra" | "translations">,
+  "authorId" | "parentId" | "template" | "publishedAt" | "passwordProtected" | "translationGroup"> {
   /** Bản dịch đã đăng ở ngôn ngữ khác. */
   translations: TranslationRef[];
-  content?: PostContentDoc | null; excerpt: string;
-  authorId?: number | null; author?: Author | null;
-  parentId?: number | null; menuOrder: number; template?: string | null;
-  featuredMedia?: Media | null; commentStatus: string; commentCount: number;
-  /** Bài ghim / nổi bật. */
-  sticky: boolean;
-  /** Bài có mật khẩu: chưa mở khoá thì content = null, excerpt rỗng — PostContent tự hiện form nhập mật khẩu. */
-  passwordProtected?: boolean;
-  publishedAt?: string | null; createdAt: string; updatedAt: string;
-  link: string; meta: JsonObject; terms: Record<string, Term[]>;
+  content?: PostContentDoc | null;
+  author?: Author | null;
+  featuredMedia?: Media | null;
+  meta: JsonObject;
+  terms: Record<string, Term[]>;
   /** Dữ liệu plugin thêm vào qua filter api.post.response (vd extra.seo). */
   extra: JsonObject;
 }
 
-export interface Language { code: string; name: string; isDefault: boolean; flag?: string | null }
+export interface Language extends OptionalFields<Schemas["LanguageDto"], "flag"> {}
 
-export interface Site {
-  title: string; tagline: string; url: string; language: string; timezone: string; dateFormat: string;
-  /** Ngôn ngữ của request hiện tại. */
-  locale: string; defaultLocale: string; languages: Language[];
-  postsPerPage: number; showOnFront: "posts" | "page"; pageOnFront?: number | null; pageForPosts?: number | null;
-  activeTheme: string; themeSettings: JsonObject; activePlugins: string[];
-  menuLocations: Record<string, number>; extra: JsonObject;
-  /** Preset kiểu dáng đã gộp (theme.json › styles + bản sửa trong Giao diện › Kiểu dáng) — core sinh biến CSS --ecx-*. */
-  themeStyles?: { colors?: Record<string, string>; fontSizes?: Record<string, string>; spacing?: Record<string, string>; fonts?: Record<string, string> };
-  /** false = website yêu cầu máy tìm kiếm không index. */
-  indexable?: boolean;
-  /** Website chưa qua màn hình cài đặt lần đầu. */
-  setupRequired?: boolean;
-  /** Logo website (URL ảnh) đặt ở Cài đặt › Chung; trống = theme tự dùng tên website. */
-  logo?: string | null;
+export interface Site extends OptionalFields<Omit<Schemas["SiteDto"], "languages" | "themeSettings" | "themeStyles" | "extra">,
+  "pageOnFront" | "pageForPosts" | "indexable" | "setupRequired" | "logo" | "icon"> {
+  languages: Language[];
+  themeSettings: JsonObject;
+  extra: JsonObject;
+  /** Preset đã gộp từ theme và bản đã lưu trong Giao diện › Kiểu dáng. */
+  themeStyles?: JsonObject & {
+    colors?: Record<string, string>; fontSizes?: Record<string, string>; spacing?: Record<string, string>;
+    fonts?: Record<string, string>; gradients?: Record<string, string>; shadows?: Record<string, string>;
+  };
 }
 
-export interface MenuItem {
-  id: number; parentId?: number | null; title: string; url: string; kind: string;
-  objectId?: number | null; target?: string | null; cssClass?: string | null; order: number; children: MenuItem[];
+export interface MenuItem extends OptionalFields<Omit<Schemas["MenuItemDto"], "children" | "meta">, "parentId" | "objectId" | "target" | "cssClass"> {
+  children: MenuItem[];
+  meta?: JsonObject;
 }
-export interface Menu { id: number; name: string; slug: string; items: MenuItem[]; locations: string[] }
+export interface Menu extends OptionalFields<Omit<Schemas["MenuDto"], "items">, "locale"> { items: MenuItem[] }
 
-export interface WidgetInstance { id: number; area: string; type: string; title: string; settings: any; order: number }
+export interface WidgetInstance extends OptionalFields<Omit<Schemas["WidgetDto"], "settings">, "locale"> {
+  /** Cấu hình riêng do từng loại widget định nghĩa. */
+  settings: any;
+}
 
-export interface Comment {
-  id: number; postId: number; parentId?: number | null; authorName: string; authorUrl?: string | null;
-  content: string; status: string; createdAt: string; replies: Comment[];
-  /** Ảnh đại diện (ảnh của thành viên hoặc Gravatar); null khi site tắt hiển thị avatar. */
-  avatarUrl?: string | null;
+export interface Comment extends OptionalFields<Omit<Schemas["CommentDto"], "replies" | "extra">,
+  "parentId" | "authorUrl" | "avatarUrl" | "authorEmail" | "postLink" | "postTitle" | "meta"> {
+  replies: Comment[];
+  extra?: JsonObject | null;
 }
 
 /** Một trang bình luận gốc (kèm trả lời). total = số bình luận gốc, count = tổng kể cả trả lời. */
-export interface CommentPage { items: Comment[]; total: number; count: number; page: number; totalPages: number }
+export interface CommentPage extends Omit<Schemas["CommentPage"], "items"> { items: Comment[] }
 
 export type ResolveKind =
-  | "front-page" | "home" | "single" | "page" | "category" | "tag" | "taxonomy" | "author" | "date" | "archive" | "search" | "route" | "404" | "redirect";
+  | "front-page" | "home" | "single" | "page" | "category" | "tag" | "taxonomy" | "author" | "date" | "archive" | "search" | "route" | "404" | "redirect" | "gone";
 
-export interface ResolveResult {
+export interface ResolveResult extends OptionalFields<Omit<Schemas["ResolveResult"], "kind" | "post" | "posts" | "term" | "author">,
+  "postType" | "search" | "redirect" | "isPreview" | "route" | "noIndex" | "query"> {
   kind: ResolveKind;
-  templates: string[];
-  title: string;
-  locale: string;
-  /** Trang tương ứng ở các ngôn ngữ (dùng cho hreflang, nút chuyển ngôn ngữ). */
-  alternates: Array<{ locale: string; link: string }>;
   post?: Post | null;
   posts?: Post[] | null;
   term?: Term | null;
   author?: Author | null;
-  postType?: string | null;
-  search?: string | null;
-  page: number; totalPages: number; total: number; basePath: string;
-  redirect?: { location: string; statusCode: number } | null;
-  isPreview?: boolean;
-  /** Trang ảo (kind = "route") do core/plugin đăng ký: /login, /account/orders/12 → { name: "account", rest: "orders/12" }. */
-  route?: { name: string; path: string; rest: string; owner: string } | null;
-  /** Không cho máy tìm kiếm index. */
-  noIndex?: boolean;
-  /**
-   * Tham số truy vấn của URL (searchParams) của request hiện tại — server render đọc trực tiếp để
-   * lọc danh sách ngay trên máy chủ. Dùng cho bộ lọc người đọc chọn: `getPosts({ metaQuery: … })`
-   * rồi truyền `data.query` vào để giữ bộ lọc khi chuyển trang (xem `pageLinkWithQuery`).
-   */
-  query?: Record<string, string>;
 }
 
 /** Props mà mọi template của theme nhận được. */
