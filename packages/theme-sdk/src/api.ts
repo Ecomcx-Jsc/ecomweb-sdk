@@ -227,7 +227,7 @@ export const getPosts = async ({ withContent, ...q }: PostQuery = {}) => {
   // Bóc tách TRONG thân hàm, không phải trong tham số: chữ ký đã công bố của getPosts nằm trong baseline
   // hợp đồng (api/theme-sdk.txt) nên thêm tên vào tham số là đổi một dòng đã ký (CI coi là phá hợp đồng).
   const { taxQuery, metaQuery, extra, ...rest } = q;
-  return cmsFetch<ListPage<Post>>("/posts", { tags: ["posts"], query: clean({
+  return withTotals(await cmsFetch<ListPage<Post>>("/posts", { tags: ["posts"], query: clean({
     ...postQueryParams(rest),
     ...Object.fromEntries(Object.entries(extra ?? {}).filter(([k, v]) => /^fq_[a-z0-9_-]{1,40}$/i.test(k) && typeof v === "string" && v.length <= 100)),
     // Bộ lọc phức tạp đi dạng JSON — core phân tích và áp thẳng vào câu SQL (không lọc bằng bộ nhớ).
@@ -235,7 +235,7 @@ export const getPosts = async ({ withContent, ...q }: PostQuery = {}) => {
     metaQuery: metaQuery?.clauses?.length ? JSON.stringify(metaQuery) : undefined,
     content: withContent ?? false,
     locale: rest.locale ?? (await getRequestLocale()),
-  } as Record<string, unknown>) });
+  } as Record<string, unknown>) }));
 };
 
 /**
@@ -257,12 +257,12 @@ export async function getAdjacentPost(post: Pick<Post, "id" | "type" | "publishe
  */
 export const getPostIds = async ({ withContent: _w, ...q }: PostQuery = {}) => {
   const { taxQuery, metaQuery, ...rest } = q;
-  return cmsFetch<ListPage<number>>("/posts", { tags: ["posts"], query: clean({
+  return withTotals(await cmsFetch<ListPage<number>>("/posts", { tags: ["posts"], query: clean({
     ...postQueryParams(rest), fields: "ids",
     taxQuery: taxQuery?.length ? JSON.stringify(taxQuery) : undefined,
     metaQuery: metaQuery?.clauses?.length ? JSON.stringify(metaQuery) : undefined,
     locale: rest.locale ?? (await getRequestLocale()),
-  } as Record<string, unknown>) });
+  } as Record<string, unknown>) }));
 };
 
 const loc = async (locale?: string) => locale ?? (await getRequestLocale());
@@ -274,7 +274,11 @@ function postQueryParams(q: Omit<PostQuery, "taxQuery" | "metaQuery" | "withCont
 }
 
 /** Một trang của danh sách công khai (term, tác giả, media). */
-export interface ListPage<T> extends Omit<Schemas["PublicPageOfPostDto"], "items"> { items: T[] }
+export interface ListPage<T> extends Omit<Schemas["PublicPageOfTermDto"], "items"> { items: T[] }
+
+/** Core ≥ 1.52 bỏ `total`/`totalPages` khi `noTotal=true`: điền lại như trước (`total` = số mục trả về, `totalPages` = page) để theme cũ không đổi. */
+const withTotals = <T>(r: Omit<ListPage<T>, "total" | "totalPages"> & { total?: number | null; totalPages?: number | null }): ListPage<T> =>
+  ({ ...r, total: r.total ?? r.items.length, totalPages: r.totalPages ?? r.page });
 
 type FacetValueDto = Schemas["FacetValue"];
 /** Một giá trị facet: slug term (facet phân loại) hoặc giá trị meta, kèm số bài. */

@@ -1162,7 +1162,7 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & { href:
 Một trang của danh sách công khai (term, tác giả, media).
 
 ```ts
-interface ListPage<T> extends Omit<Schemas["PublicPageOfPostDto"], "items"> { items: T[] }
+interface ListPage<T> extends Omit<Schemas["PublicPageOfTermDto"], "items"> { items: T[] }
 ```
 
 #### `Media`
@@ -1503,6 +1503,14 @@ Gallery dạng thumbnail slider: ảnh lớn + dải ảnh nhỏ bấm / bàn ph
 
 ```ts
 GalleryThumbsClient({ mains, thumbs, label }: { mains: ReactNode[]; thumbs: ReactNode[]; label?: string; }): JSX.Element
+```
+
+#### `InitialAvatar`
+
+Avatar chữ cái đầu tên (khách không có ảnh; không gọi dịch vụ ngoài). Màu theo màu chữ của theme (currentColor), không hard-code.
+
+```ts
+InitialAvatar({ name, size }: { name: string; size?: number; }): JSX.Element
 ```
 
 #### `LanguageSwitcherClient`
