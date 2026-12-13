@@ -5003,7 +5003,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ApiProblemSchema"];
+                    "application/json": components["schemas"]["ApiProblemSchema"];
                 };
             };
             /** @description Too Many Requests */
@@ -5012,7 +5012,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ApiProblemSchema"];
+                    "application/json": components["schemas"]["ApiProblemSchema"];
                 };
             };
             /** @description Internal Server Error */
@@ -5021,7 +5021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ApiProblemSchema"];
+                    "application/json": components["schemas"]["ApiProblemSchema"];
                 };
             };
             /** @description Service Unavailable */
@@ -5030,7 +5030,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ApiProblemSchema"];
+                    "application/json": components["schemas"]["ApiProblemSchema"];
                 };
             };
         };
