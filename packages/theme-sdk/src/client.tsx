@@ -248,6 +248,13 @@ export function CommentForm({ postId, parentId, labels, fields }: { postId: numb
 
 type DateSite = { dateFormat: string; timezone: string; locale?: string };
 
+/** Avatar chữ cái đầu tên (khách không có ảnh; không gọi dịch vụ ngoài). Màu theo màu chữ của theme (currentColor), không hard-code. */
+export function InitialAvatar({ name, size = 40 }: { name: string; size?: number }) {
+  const initial = Array.from((name ?? "").trim())[0]?.toLocaleUpperCase() || "?";
+  return <span className="comment-avatar avatar avatar-initial" aria-hidden="true"
+    style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: size, height: size, borderRadius: "50%", flex: "none", fontSize: Math.round(size * 0.45), fontWeight: 600, lineHeight: 1, color: "inherit", background: "color-mix(in srgb, currentColor 14%, transparent)" }}>{initial}</span>;
+}
+
 /** Danh sách bình luận lồng nhau (render được cả ở server lẫn client). */
 export function CommentList({ comments, site, avatarSize = 40, showDate = true }: { comments: Comment[]; site: DateSite; avatarSize?: number; showDate?: boolean }) {
   return (
@@ -256,7 +263,8 @@ export function CommentList({ comments, site, avatarSize = 40, showDate = true }
         <li key={c.id} id={`comment-${c.id}`} className="comment">
           <article>
             <header className="comment-meta">
-              {c.avatarUrl && <img className="comment-avatar avatar" src={c.avatarUrl} alt="" width={avatarSize} height={avatarSize} loading="lazy" decoding="async" />}
+              {c.avatarUrl ? <img className="comment-avatar avatar" src={c.avatarUrl} alt="" width={avatarSize} height={avatarSize} loading="lazy" decoding="async" />
+                : <InitialAvatar name={c.authorName} size={avatarSize} />}
               <b className="comment-author">{c.authorUrl ? <a href={c.authorUrl} rel="nofollow ugc">{c.authorName}</a> : c.authorName}</b>
               {showDate && <>{" · "}<time dateTime={c.createdAt}>{formatDate(c.createdAt, site)}</time></>}
             </header>

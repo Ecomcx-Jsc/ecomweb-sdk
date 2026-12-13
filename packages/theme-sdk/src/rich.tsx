@@ -753,7 +753,15 @@ async function renderBlock(block: Block, key: string, ctx: RenderContext): Promi
     case "html": return await renderHtml(String(block.data?.html ?? ""), key, ctx);
     default: {
       const Comp = await ctx.resolve.block(block.type);
-      return Comp ? wrap(ctx, `Block ${block.type}`, key, <Comp block={block} data={block.data} site={ctx.site} post={ctx.post} />) : null;
+      if (!Comp) return null;
+      const out = wrap(ctx, `Block ${block.type}`, key, <Comp block={block} data={block.data} site={ctx.site} post={ctx.post} />);
+      // className / blockStyle do panel của plugin ghi vào data → lên phần tử ngoài cùng, cùng hàm decorate với khối lõi (chỉ hai khoá này: phần còn lại của data là của plugin)
+      const d = block.data as Record<string, unknown> | undefined;
+      const deco: Record<string, string> = {};
+      if (typeof d?.className === "string" && d.className.trim()) deco.className = d.className;
+      if (typeof d?.blockStyle === "string" && /^[\w-]+$/.test(d.blockStyle)) deco.blockStyle = d.blockStyle;
+      if (ctx.used && deco.className) for (const c of deco.className.split(/\s+/)) ctx.used.classes.add(c);
+      return Object.keys(deco).length ? decorate(out, deco, key, ctx, block.type) : out;
     }
   }
 }
