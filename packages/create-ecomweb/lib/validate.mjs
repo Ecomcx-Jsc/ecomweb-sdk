@@ -165,6 +165,7 @@ export function validate(dir) {
     if (manifest.admin && !fs.existsSync(path.join(dir, "admin", "src")) && !fs.existsSync(path.join(dir, manifest.admin.entry)))
       errors.push("Không thấy admin/src/index.tsx (source) hoặc bundle admin đã build");
     for (const w of checkSources(dir, manifest)) warnings.push(w);
+    warnings.push(...singletonScopedDeps(dir, sources));
     if (manifest.frontend) warnings.push(...globalAugmentations(dir, manifest.frontend.entry));
     const legacy = findLegacyCalls(path.join(dir, "admin", "src"));
     if (legacy.length) warnings.push(`__("…") kiểu cũ ở ${legacy.slice(0, 3).join(", ")}${legacy.length > 3 ? ` (+${legacy.length - 3})` : ""} — dùng createT("${manifest.slug}") với locales/*.json`);
@@ -231,10 +232,11 @@ function checkPermissions(perms, errors, warnings) {
   if (!Array.isArray(perms) || perms.some((p) => typeof p !== "string")) { errors.push('"permissions" phải là mảng chuỗi'); return; }
   const host = /^network:(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
   for (const p of perms) {
-    const known = ["network", "filesystem", "database:core", "admin:sensitive", "capabilities:grant", "content:unfiltered_html", "ai", "files"].includes(p) || host.test(p) || /^files:\d{1,6}(mb|gb)$/.test(p);
-    if (!known) errors.push(`Quyền không hợp lệ: "${p}" — dùng network:<domain>, network:*.<domain>, files, files:<N>mb, network, filesystem, database:core, admin:sensitive, capabilities:grant, content:unfiltered_html, ai`);
+    const known = ["network", "network:*", "auth:signin", "filesystem", "database:core", "admin:sensitive", "capabilities:grant", "content:unfiltered_html", "ai", "files"].includes(p) || host.test(p) || /^files:\d{1,6}(mb|gb)$/.test(p);
+    if (!known) errors.push(`Quyền không hợp lệ: "${p}" — dùng network:<domain>, network:*.<domain>, network:*, auth:signin, files, files:<N>mb, network, filesystem, database:core, admin:sensitive, capabilities:grant, content:unfiltered_html, ai`);
   }
   if (perms.includes("network")) warnings.push('Quyền "network" toàn phần bị bộ quét cảnh báo — nếu chỉ gọi vài domain, khai báo "network:<domain>" và gọi qua ctx.Http (CMS ≥ 1.8.0)');
+  if (perms.includes("network:*")) warnings.push('Quyền "network:*" cho plugin gọi mọi địa chỉ công khai qua ctx.Http — nếu chỉ gọi vài nơi cố định, khai báo "network:<domain>" cụ thể thay vì "network:*" (chủ site nhìn thấy quyền này khi cài)');
   if (perms.includes("filesystem")) warnings.push('Quyền "filesystem" toàn phần bị bộ quét cảnh báo — nếu chỉ cần lưu file của plugin, khai báo "files" (hoặc "files:500mb") và dùng ctx.Files (CMS ≥ 1.8.0)');
 }
 
@@ -305,6 +307,30 @@ function sourceFiles(dir) {
 }
 
 /** Cảnh báo từ mã nguồn: API đã bỏ, tên khối defineBlock không theo dạng "slug/tên" (tên không có "/" dành cho khối lõi). */
+/**
+ * Mã C# của plugin: AddSingleton cho lớp có constructor nhận IPluginSettings / IPluginDb / DbContext → cảnh báo (không chặn).
+ * Các dịch vụ này gắn với từng phiên xử lý yêu cầu (scoped); singleton sống suốt vòng đời ứng dụng nên giữ mãi bản đầu tiên,
+ * dữ liệu có thể cũ hoặc lỗi "đã bị dispose". Dùng AddScoped.
+ * shortcut: so khớp bằng regex trên tên lớp, không phân giải kiểu thật — đổi sang Roslyn nếu có báo nhầm.
+ */
+export function singletonScopedDeps(dir, sources) {
+  let files = sources ? expandSources(dir, sources) : [];
+  if (!files.length) {
+    const walk = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? (["bin", "obj", "node_modules"].includes(e.name) ? [] : walk(path.join(d, e.name))) : e.name.endsWith(".cs") ? [path.join(d, e.name)] : []) : [];
+    files = walk(path.join(dir, "backend")).map((f) => path.relative(dir, f));
+  }
+  const codes = files.filter((f) => fs.existsSync(path.join(dir, f))).map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, (m) => m.replace(/[^\n]/g, " "))]);
+  const out = [];
+  for (const [f, code] of codes) for (const m of code.matchAll(/\bAddSingleton\s*<\s*([\w.]+)(?:\s*,\s*([\w.]+))?\s*>/g)) {
+    const impl = (m[2] ?? m[1]).split(".").pop();
+    const ctor = new RegExp(`(?<!new\\s)\\b${impl}\\s*\\(([^)]*)\\)`, "g");
+    const bad = codes.some(([, c2]) => [...c2.matchAll(ctor)].some((x) => /\b(IPluginSettings|IPluginDb|\w*DbContext)\b/.test(x[1])));
+    if (bad) out.push(`${f}:${code.slice(0, m.index).split("\n").length}: AddSingleton<${impl}> nhưng ${impl} nhận IPluginSettings / IPluginDb / DbContext trong constructor — các thứ này gắn với từng yêu cầu (scoped) nên dịch vụ singleton sẽ giữ mãi bản đầu, dữ liệu dễ cũ hoặc bị đóng sớm; dùng AddScoped thay cho AddSingleton`);
+  }
+  return out;
+}
+
 function checkSources(dir, manifest) {
   const warnings = [];
   for (const file of sourceFiles(dir)) {
