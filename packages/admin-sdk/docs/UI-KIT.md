@@ -304,7 +304,7 @@ Bấm dòng mở `Drawer` xem / sửa nhanh; bấm tên sang trang đầy đủ 
 ```
 
 ## Chọn có tìm kiếm
-`Combobox` (một giá trị), `TagInput` (nhiều giá trị / nhập thẻ), `TreeSelect` (cây danh mục), `MoneyInput`, `NumberInput`, `DatePicker`. Không trải cả danh sách dài ra trang.
+`Combobox` (một giá trị), `LinkInput` (một ô đường dẫn + gợi ý trang/bài, CMS ≥ 1.54), `TagInput` (nhiều giá trị / nhập thẻ), `TreeSelect` (cây danh mục), `MoneyInput`, `NumberInput`, `DatePicker`. Không trải cả danh sách dài ra trang.
 
 ## Ô nhập: luôn có placeholder
 Mọi `Input` / `Textarea` / `Combobox` có `placeholder` là **ví dụ thật** ("Ví dụ: Áo thun cotton", "0901 234 567", "SKU-001"). Ô chọn: "Chọn danh mục…".
