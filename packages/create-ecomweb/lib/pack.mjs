@@ -102,6 +102,18 @@ export async function buildAdmin(dir, outFile, name = "index") {
   return true;
 }
 
+/**
+ * DLL mà core đã nạp sẵn: chép thêm vào gói sẽ nạp hai bản (lỗi kiểu/DI khó hiểu, gói phình vài chục MB).
+ * Chỉ loại thứ core CHẮC CHẮN có: Cms.* (SDK plugin + lõi), EF Core, Npgsql.
+ * Không loại System.* / Microsoft.Extensions.* / Microsoft.AspNetCore.*: thư viện của khung .NET không bao giờ nằm trong thư mục
+ * publish, nên tên như vậy xuất hiện ở đó là gói NuGet mà core có thể không có (vd System.Linq.Dynamic.Core) — bỏ đi thì plugin hỏng.
+ * Chép thừa thì vô hại: core nạp bản của chính nó trước nếu có.
+ */
+const CORE_PROVIDED = /^(Cms\.|Microsoft\.EntityFrameworkCore(\.|$)|Npgsql(\.|$))/;
+export function isCoreProvided(file) {
+  return /\.(dll|pdb|xml)$/i.test(file) && CORE_PROVIDED.test(file.replace(/\.(dll|pdb|xml)$/i, "").replace(/\.resources$/i, ""));
+}
+
 export async function pack(dir, { out } = {}) {
   dir = path.resolve(dir);
   const { kind, manifest, errors, warnings } = validate(dir);
@@ -141,9 +153,12 @@ export async function pack(dir, { out } = {}) {
           await run("dotnet", ["publish", path.join(dir, "backend", csproj), "-c", "Release", "-o", pub, "--nologo", "-v", "q"], { quiet: true });
           fs.mkdirSync(path.join(root, "backend"), { recursive: true });
           for (const f of fs.readdirSync(pub)) {
-            if (/^Cms\.Plugin\.Sdk\./.test(f) || f.endsWith(".pdb") && !process.env.CMS_PACK_PDB) continue;
+            const own = path.basename(manifest.backend.assembly, ".dll");
+            // assembly của plugin + .deps.json + .runtimeconfig.json luôn chép; còn lại bỏ DLL core đã có
+            const mine = f === `${own}.dll` || f === `${own}.deps.json` || f === `${own}.runtimeconfig.json`;
+            if (!mine && (isCoreProvided(f) || f.endsWith(".pdb") && !process.env.CMS_PACK_PDB)) continue;
             const s = path.join(pub, f);
-            if (fs.statSync(s).isDirectory()) copyFiltered(s, path.join(root, "backend", f));
+            if (fs.statSync(s).isDirectory()) copyFiltered(s, path.join(root, "backend", f), (p, e) => e.isDirectory() || !isCoreProvided(path.basename(p)));
             else fs.copyFileSync(s, path.join(root, "backend", f));
           }
           if (!fs.existsSync(path.join(root, manifest.backend.assembly))) throw new Error(`Build xong nhưng không thấy ${manifest.backend.assembly}`);

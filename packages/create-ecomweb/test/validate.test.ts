@@ -156,3 +156,55 @@ test("frontend plugin khai báo kiểu toàn cục (declare global) → cảnh b
   assert.equal(w.length, 1);
   assert.match(w[0], /bad\.tsx:2/);
 });
+
+test("quyền network:* và auth:signin hợp lệ; network:* có cảnh báo nhẹ", async () => {
+  const { validate } = await import("../lib/validate.mjs");
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const mk = (permissions: string[]) => {
+    const dir = mkdtempSync(join(tmpdir(), "perm-"));
+    mkdirSync(join(dir, "backend"));
+    writeFileSync(join(dir, "backend", "A.cs"), "class A {}");
+    writeFileSync(join(dir, "plugin.json"), JSON.stringify({ name: "X", slug: "perm-x", version: "1.0.0", requires: { cms: ">=1.52.0" }, backend: { sources: ["backend/A.cs"], assembly: "backend/A.dll" }, permissions }));
+    return validate(dir);
+  };
+  const ok = mk(["network:*", "auth:signin"]);
+  assert.ok(!ok.errors.some((e: string) => e.includes("Quyền không hợp lệ")), ok.errors.join("|"));
+  assert.ok(ok.warnings.some((w: string) => w.includes("network:*") && w.includes("network:<domain>")));
+  assert.ok(!mk(["auth:signin"]).warnings.some((w: string) => w.includes("network:*")));
+  const bad = mk(["auth:bogus"]);
+  assert.ok(bad.errors.some((e: string) => e.includes("network:*") && e.includes("auth:signin")));
+});
+
+test("AddSingleton cho lớp nhận IPluginSettings/IPluginDb/DbContext → cảnh báo; AddScoped hoặc lớp khác thì không", async () => {
+  const { singletonScopedDeps } = await import("../lib/validate.mjs");
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "sing-"));
+  mkdirSync(join(dir, "backend"));
+  writeFileSync(join(dir, "backend", "P.cs"), `
+public class A { public A(IPluginSettings s) {} }
+public class B { public B(IPluginDb db, int x) {} }
+public class C { public C(MyDbContext db) {} }
+public class D { public D(ILogger l) {} }
+public class E { public E(IPluginDb db) {} }
+public class Reg { void R(IServiceCollection s) {
+  s.AddSingleton<IA, A>(); s.AddSingleton<B>(); s.AddSingleton<C>(); s.AddSingleton<D>(); s.AddScoped<E>();
+  // s.AddSingleton<E>();
+} }`);
+  const w: string[] = singletonScopedDeps(dir, null);
+  assert.equal(w.length, 3, w.join("\n"));
+  assert.ok(w.every((x) => x.includes("AddScoped")));
+  assert.ok(!w.some((x) => x.includes("<D>") || x.includes("<E>")));
+});
+
+test("pack: loại DLL core đã có, giữ DLL riêng của plugin", async () => {
+  // @ts-expect-error — .mjs không có .d.ts
+  const { isCoreProvided } = await import("../lib/pack.mjs");
+  for (const f of ["Cms.Plugin.Sdk.dll", "Cms.Core.dll", "Microsoft.EntityFrameworkCore.dll", "Microsoft.EntityFrameworkCore.Relational.dll", "Npgsql.dll", "Npgsql.EntityFrameworkCore.PostgreSQL.dll", "Microsoft.EntityFrameworkCore.xml"])
+    assert.ok(isCoreProvided(f), f);
+  for (const f of ["MyPlugin.dll", "Markdig.dll", "CsvHelper.dll", "MyPlugin.deps.json", "Microsoft.Azure.Foo.dll", "System.Linq.Dynamic.Core.dll", "Microsoft.Extensions.Http.Resilience.dll", "CmsPlugin.Helper.dll"])
+    assert.ok(!isCoreProvided(f), f);
+});
