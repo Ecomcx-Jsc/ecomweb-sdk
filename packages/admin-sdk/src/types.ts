@@ -717,6 +717,11 @@ export interface UiKit {
   CheckboxGroup?: ComponentType<{ value: string[]; onChange(v: string[]): void; options: Array<{ value: string; label: ReactNode; description?: ReactNode; disabled?: boolean }>; direction?: "vertical" | "horizontal"; ariaLabel?: string; disabled?: boolean }>;
   /** Chọn một trong danh sách dài, gõ để lọc (không dấu). `onSearch` để tải gợi ý từ máy chủ. */
   Combobox?: ComponentType<{ value: string | null; onChange(v: string | null): void; options: UiOption[]; placeholder?: string; disabled?: boolean; ariaLabel?: string; onSearch?(q: string): void; clearable?: boolean; className?: string; emptyText?: ReactNode; labels?: Partial<UiLabels> }>;
+  /**
+   * Một ô duy nhất cho đường dẫn: gõ `https://…` hoặc `/duong-dan` thì lưu luôn; gõ chữ thì gợi ý trang / bài ngay dưới ô; chọn xong hiện thẻ gọn
+   * "Tiêu đề · /duong-dan" + mở trang + xoá. Giá trị luôn là chuỗi. `picked` có khi người dùng chọn một gợi ý. CMS ≥ 1.54; bản cũ: SDK dùng ô Input thường.
+   */
+  LinkInput?: ComponentType<{ value: string; onChange(url: string, picked?: { url: string; title: string; type?: string }): void; search?(q: string): Promise<Array<{ url: string; title: string; type?: string }>>; siteUrl?: string; placeholder?: string; ariaLabel?: string; disabled?: boolean; className?: string }>;
   /** Chọn nhiều / nhập thẻ: có `options` là MultiSelect, `creatable` cho gõ giá trị mới (Enter hoặc dấu phẩy). */
   TagInput?: ComponentType<{ value: string[]; onChange(v: string[]): void; options?: UiOption[]; creatable?: boolean; placeholder?: string; ariaLabel?: string; disabled?: boolean; max?: number; onSearch?(q: string): void; labels?: Partial<UiLabels> }>;
   /** Ngày "YYYY-MM-DD"; `withTime`: "YYYY-MM-DDTHH:mm" giờ địa phương (đổi với ISO bằng `isoToLocal` / `localToIso`). */

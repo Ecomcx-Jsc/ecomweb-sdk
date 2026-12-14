@@ -318,6 +318,9 @@ export const Combobox = ui("Combobox", (p) => h(host().ui.Select, {
   value: p.value ?? "", disabled: p.disabled, "aria-label": p.ariaLabel, onChange: (e: any) => p.onChange(e.target.value || null),
   options: [{ value: "", label: p.placeholder ?? "—" }, ...p.options],
 }));
+export const LinkInput = ui("LinkInput", (p) => h(host().ui.Input, {
+  value: p.value ?? "", placeholder: p.placeholder, "aria-label": p.ariaLabel, disabled: p.disabled, className: p.className, onChange: (e: any) => p.onChange(e.target.value),
+}));
 export const TagInput = ui("TagInput", (p) => h(host().ui.Input, {
   defaultValue: p.value.join(", "), placeholder: p.placeholder, "aria-label": p.ariaLabel, disabled: p.disabled,
   onBlur: (e: any) => p.onChange(String(e.target.value).split(",").map((x: string) => x.trim()).filter(Boolean)),
