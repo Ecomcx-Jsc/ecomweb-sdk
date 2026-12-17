@@ -368,6 +368,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/admin-origins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GET_api_public_admin_origins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/archives": {
         parameters: {
             query?: never;
@@ -1185,6 +1201,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             roles: string[];
+            securityRequirement: null | string;
             userName: string;
         };
         MediaDto: {
@@ -1265,6 +1282,7 @@ export interface components {
             locations: string[];
             name: string;
             slug: string;
+            version: null | string;
         };
         MenuItemDto: {
             children: components["schemas"]["MenuItemDto"][];
@@ -1638,6 +1656,7 @@ export interface components {
             settings: null | components["schemas"]["JsonNode"];
             title: string;
             type: string;
+            version: null | string;
         };
     };
     responses: never;
@@ -3259,6 +3278,51 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblemSchema"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblemSchema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblemSchema"];
+                };
+            };
+        };
+    };
+    GET_api_public_admin_origins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

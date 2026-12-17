@@ -921,6 +921,12 @@
             },
             "type": "array"
           },
+          "securityRequirement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "userName": {
             "type": "string"
           }
@@ -932,7 +938,8 @@
           "displayName",
           "roles",
           "capabilities",
-          "bio"
+          "bio",
+          "securityRequirement"
         ],
         "type": "object"
       },
@@ -1170,6 +1177,12 @@
           },
           "slug": {
             "type": "string"
+          },
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -1178,7 +1191,8 @@
           "slug",
           "locale",
           "items",
-          "locations"
+          "locations",
+          "version"
         ],
         "type": "object"
       },
@@ -2541,6 +2555,12 @@
           },
           "type": {
             "type": "string"
+          },
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -2550,7 +2570,8 @@
           "title",
           "settings",
           "order",
-          "locale"
+          "locale",
+          "version"
         ],
         "type": "object"
       }
@@ -2565,7 +2586,7 @@
   },
   "info": {
     "title": "Cms.Api | v1",
-    "version": "1.54.0"
+    "version": "1.57.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -4509,6 +4530,49 @@
         },
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/public/admin-origins": {
+      "get": {
+        "operationId": "GET_api_public_admin_origins",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "public"
         ]
       }
     },
