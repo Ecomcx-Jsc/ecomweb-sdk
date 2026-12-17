@@ -234,10 +234,10 @@ export function CommentForm({ postId, parentId, labels, fields }: { postId: numb
       <h3>{L.title}</h3>
       <p><label>{L.content} *<textarea name="content" required rows={5} maxLength={5000} /></label></p>
       <p className="comment-form-row">
-        <label>{L.name} *<input name="authorName" required maxLength={100} /></label>
-        <label>{L.email} *<input name="authorEmail" type="email" required maxLength={200} /></label>
+        <label>{L.name} *<input name="authorName" autoComplete="name" required maxLength={100} /></label>
+        <label>{L.email} *<input name="authorEmail" type="email" autoComplete="email" required maxLength={200} /></label>
       </p>
-      <p><label>{L.website}<input name="authorUrl" type="url" maxLength={200} /></label></p>
+      <p><label>{L.website}<input name="authorUrl" type="url" autoComplete="url" maxLength={200} /></label></p>
       <input name="website2" tabIndex={-1} autoComplete="off" style={{ position: "absolute", left: "-9999px" }} aria-hidden />
       {fields}
       <p><button type="submit" disabled={state === "sending"}>{state === "sending" ? L.sending : L.submit}</button></p>
@@ -607,6 +607,15 @@ export function FormBlockClient({ formId, source, successMessage, labels, button
 }
 
 
+/** Nhãn nút trước/sau/tạm dừng/phát của carousel: tiếng Việt, hoặc tiếng Anh khi `<html lang>` là en (đọc sau mount để không lệch hydrate). */
+function useCarouselLabels() {
+  const [en, setEn] = useState(false);
+  useEffect(() => { setEn(document.documentElement.lang.toLowerCase().startsWith("en")); }, []);
+  return en
+    ? { prev: "Previous slide", next: "Next slide", pause: "Pause autoplay", play: "Start autoplay" }
+    : { prev: "Trang chiếu trước", next: "Trang chiếu sau", pause: "Tạm dừng tự chuyển", play: "Phát tự chuyển" };
+}
+
 /**
  * Khối Carousel (slider): track cuộn ngang bám mép slide (vuốt được trên điện thoại, không JS vẫn cuộn), nút trước / sau, chấm theo vị trí,
  * tự chạy tuỳ chọn (dừng khi rê chuột / đang focus / tab ẩn / người dùng tắt hiệu ứng chuyển động, có nút Tạm dừng). Số slide thấy cùng lúc theo khổ máy do CSS (style.css).
@@ -658,6 +667,7 @@ export function CarouselClient({ children, count, config: c, label }: { children
     return () => clearInterval(t);
   }, [running, next, c.interval]);
   const chevron = (d: string) => <svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+  const cl = useCarouselLabels();
   const many = last > 0;
   return (
     <div className="ecx-carousel" role="region" aria-roledescription="carousel" aria-label={label} style={carouselVars(c) as CSSProperties} {...carouselData(c)} data-ready={ready ? "" : undefined}
@@ -665,13 +675,13 @@ export function CarouselClient({ children, count, config: c, label }: { children
       <div className="ecx-carousel-track" ref={track} onScroll={measure} tabIndex={0} aria-live={running ? "off" : "polite"}
         onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); } }}>{children}</div>
       {c.arrows && many && <>
-        <button type="button" className="ecx-carousel-arrow is-prev" aria-label="←" disabled={!c.loop && pos.index <= 0} onClick={prev}>{chevron("m15 18-6-6 6-6")}</button>
-        <button type="button" className="ecx-carousel-arrow is-next" aria-label="→" disabled={!c.loop && pos.index >= last} onClick={next}>{chevron("m9 18 6-6-6-6")}</button>
+        <button type="button" className="ecx-carousel-arrow is-prev" aria-label={cl.prev} disabled={!c.loop && pos.index <= 0} onClick={prev}>{chevron("m15 18-6-6 6-6")}</button>
+        <button type="button" className="ecx-carousel-arrow is-next" aria-label={cl.next} disabled={!c.loop && pos.index >= last} onClick={next}>{chevron("m9 18 6-6-6-6")}</button>
       </>}
       {many && (c.dots || c.autoplay) && (
         <div className="ecx-carousel-dots">
           {c.dots && Array.from({ length: last + 1 }, (_, i) => <button key={i} type="button" className="ecx-carousel-dot" aria-label={`${i + 1} / ${last + 1}`} aria-current={i === pos.index ? "true" : undefined} onClick={() => goTo(i)} />)}
-          {c.autoplay && !reduced && <button type="button" className="ecx-carousel-pause" aria-label={paused ? "▶" : "⏸"} aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? "▶" : "⏸"}</button>}
+          {c.autoplay && !reduced && <button type="button" className="ecx-carousel-pause" aria-label={paused ? cl.play : cl.pause} aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? "▶" : "⏸"}</button>}
         </div>
       )}
     </div>
@@ -778,6 +788,7 @@ export function BgVideo({ src, poster, className, style }: { src: string; poster
 
 /** Hàng cuộn ngang có nút trước / sau (Query dạng carousel): cuộn đúng một "trang" mỗi lần bấm, ẩn nút ở hai đầu. Không có JS vẫn vuốt / cuộn được. */
 export function ScrollRow({ children, arrows = true }: { children: ReactNode; arrows?: boolean }) {
+  const cl = useCarouselLabels();
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const update = useCallback(() => {
@@ -796,8 +807,8 @@ export function ScrollRow({ children, arrows = true }: { children: ReactNode; ar
   return (
     <div className="ecx-scroller">
       <div className="ecx-scroller-track" ref={ref} onScroll={update} tabIndex={0}>{children}</div>
-      {arrows && !edge.start && <button type="button" className="ecx-scroller-arrow is-prev" aria-label="←" onClick={() => go(-1)}><svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></button>}
-      {arrows && !edge.end && <button type="button" className="ecx-scroller-arrow is-next" aria-label="→" onClick={() => go(1)}><svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>}
+      {arrows && !edge.start && <button type="button" className="ecx-scroller-arrow is-prev" aria-label={cl.prev} onClick={() => go(-1)}><svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></button>}
+      {arrows && !edge.end && <button type="button" className="ecx-scroller-arrow is-next" aria-label={cl.next} onClick={() => go(1)}><svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>}
     </div>
   );
 }
