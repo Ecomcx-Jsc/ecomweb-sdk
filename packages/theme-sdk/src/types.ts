@@ -140,6 +140,10 @@ export interface ThemeManifest {
   pageTemplates?: Record<string, string>;
   /** Cách dựng giao diện: "code" (mặc định, .tsx), "hybrid" (code + vùng sửa được), "blocks" (template/phần dựng bằng khối, sửa trong Trình dựng). */
   editing?: "code" | "hybrid" | "blocks";
+  /** CSS cho khung soạn (như add_editor_style của WordPress): đường dẫn .css trong gói theme, nạp nguyên văn vào khung soạn. Không khai → nền mặc định của trình soạn. */
+  editorStyles?: string[];
+  /** Khai báo cho khung soạn (khoá riêng vì `editing` là chế độ dựng): class vùng nội dung / tiêu đề bài, bề rộng cột đọc ("820px", "65ch"). */
+  editor?: { contentClass?: string; titleClass?: string; contentWidth?: string };
   /** Vùng sửa được của theme hybrid: { header: "Đầu trang" } — vẽ bằng <EditableRegion name="header">, sửa trong Trình dựng. */
   regions?: Record<string, string>;
   /** Preset kiểu dáng: { colors: { primary: { label, value } | "#hex" }, fontSizes, spacing, fonts, variations, blocks, elements }. */

@@ -112,6 +112,11 @@ export function validate(dir) {
     contentDeclarations(manifest, errors, true);
     if (["postTypes", "taxonomies", "postMeta", "userMeta"].some((k) => manifest[k] && Object.keys(manifest[k]).length))
       warnings.push("Theme khai báo kiểu nội dung / phân loại / meta: cần CMS ≥ 1.15.0; đổi theme có khai báo khác thì API tự khởi động lại vài giây");
+    for (const css of manifest.editorStyles ?? []) {
+      // Cùng luật với core (ManifestValidator.IsEditorStylePath): tương đối trong gói, chỉ .css, không "..", không URL
+      if (typeof css !== "string" || !/^(?!.*(^|\/)\.{1,2}(\/|$))[A-Za-z0-9_@-][A-Za-z0-9_.@-]*(\/[A-Za-z0-9_@-][A-Za-z0-9_.@-]*)*\.css$/i.test(css)) errors.push(`editorStyles "${css}" phải là đường dẫn .css trong theme (không "..", không URL)`);
+      else if (!fs.existsSync(path.join(dir, css))) warnings.push(`Không thấy ${css} (editorStyles)`);
+    }
     if (manifest.screenshot && !fs.existsSync(path.join(dir, manifest.screenshot))) warnings.push(`Không thấy ảnh ${manifest.screenshot}`);
     if (fs.existsSync(path.join(dir, "node_modules"))) warnings.push("node_modules sẽ bị loại khỏi gói");
   } else {

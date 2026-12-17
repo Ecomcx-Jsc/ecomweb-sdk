@@ -92,6 +92,21 @@ test("theme có script Playwright và workflow chỉ khi dùng --ci", () => {
   }
 });
 
+test("theme có editor.css khung selector rỗng + theme.json khai editorStyles / editor", () => {
+  for (const args of [[], ["--blocks"]]) {
+    const { dir, root } = scaffold(args, "theme");
+    try {
+      const manifest = JSON.parse(read(root, "theme.json"));
+      assert.deepEqual(manifest.editorStyles, ["editor.css"]);
+      assert.deepEqual(manifest.editor, { contentClass: "", titleClass: "", contentWidth: "" });
+      assert.equal(manifest.editing, args.length ? "blocks" : undefined); // `editing` vẫn là chế độ dựng (chuỗi)
+      const css = read(root, "editor.css");
+      for (const sel of ["body", ".ecx-doc-title", "h1", "h6", "p", "a", "ul, ol", "blockquote", "img", "figcaption", "table", ".ecx-button", "pre, code", ".ecx-group", ".ecx-columns", ".ecx-align-wide", ".ecx-align-full"]) assert.ok(css.includes(`\n${sel} {}`), sel);
+      assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /:\s*[^;{}]+;/); // không có thuộc tính nào
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
 test("plugin chỉ có admin chạy test Node bằng CLI và không sinh test C#", () => {
   const { dir, root } = scaffold(["--no-backend", "--admin", "--tests", "--ci"]);
   try {

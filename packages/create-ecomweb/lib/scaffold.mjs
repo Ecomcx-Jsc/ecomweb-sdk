@@ -8,6 +8,61 @@ import { ADMIN_TEST, THEME_TEST, scaffoldAdminTest, scaffoldBackendUnitTest, sca
 /** Bản Ecomweb.Plugin.Sdk / .Testing đi kèm gói npm này (thư mục dotnet/, lấy từ core cùng đợt phát hành). */
 export const pluginSdkVersion = () => bundledSdkVersion();
 
+/** Khung selector cho khung soạn: chỉ chú thích + selector rỗng, tác giả theme tự điền thuộc tính. */
+const EDITOR_CSS = `/* CSS cho khung soạn (theme.json › editorStyles) — nạp nguyên văn vào trình soạn, như add_editor_style của WordPress.
+   Token --ecx-* (Kiểu giao diện) luôn có sẵn. Không khai gì thì khung soạn dùng nền mặc định (font hệ thống, giãn dòng 1.65). */
+
+/* Thân bài (khớp theme.json › editor.contentClass) */
+body {}
+.ecx-content {}
+
+/* Tiêu đề bài (khớp theme.json › editor.titleClass) */
+.ecx-doc-title {}
+
+/* Tiêu đề h1–h6 */
+h1 {}
+h2 {}
+h3 {}
+h4 {}
+h5 {}
+h6 {}
+
+/* Đoạn */
+p {}
+
+/* Liên kết */
+a {}
+
+/* Danh sách */
+ul, ol {}
+li {}
+
+/* Trích dẫn */
+blockquote {}
+
+/* Ảnh / chú thích */
+img {}
+figcaption {}
+
+/* Bảng */
+table {}
+th, td {}
+
+/* Nút */
+.ecx-button {}
+
+/* Mã */
+pre, code {}
+
+/* Nhóm / cột */
+.ecx-group {}
+.ecx-columns {}
+
+/* Căn rộng / toàn bề rộng */
+.ecx-align-wide {}
+.ecx-align-full {}
+`;
+
 export function scaffoldTheme(name, { parent, dir, blocks = false, ci = false } = {}) {
   const slug = slugify(name);
   const root = path.resolve(dir ?? slug);
@@ -18,6 +73,9 @@ export function scaffoldTheme(name, { parent, dir, blocks = false, ci = false } 
     ...(parent ? { parent } : {}),
     requires: { cms: blocks ? ">=1.11.0 <2.0.0" : ">=1.8.0 <2.0.0" },
     ...(blocks ? { editing: "blocks" } : {}),
+    // Khung soạn (như add_editor_style của WordPress): CSS riêng nạp nguyên văn + class / bề rộng cột của nội dung. (\`editing\` là chế độ dựng, nên khối này tên \`editor\`.)
+    editorStyles: ["editor.css"],
+    editor: { contentClass: "", titleClass: "", contentWidth: "" },
     // Nhãn trong admin: "%khoá%" → locales/{vi,en}.json của theme (CMS ≥ 1.8.0)
     menuLocations: { primary: "%admin.menu.primary%", footer: "%admin.menu.footer%" },
     widgetAreas: { sidebar: "%admin.widgets.sidebar%" },
@@ -27,6 +85,7 @@ export function scaffoldTheme(name, { parent, dir, blocks = false, ci = false } 
       { key: "footerText", type: "textarea", label: "%admin.setting.footerText%", default: "", section: "%admin.section.footer%" },
     ],
   }, null, 2) + "\n");
+  write(path.join(root, "editor.css"), EDITOR_CSS);
   const labels = {
     vi: { "admin.menu.primary": "Menu chính", "admin.menu.footer": "Menu chân trang", "admin.widgets.sidebar": "Sidebar", "admin.setting.primaryColor": "Màu chủ đạo",
       "admin.setting.footerText": "Chữ chân trang", "admin.section.colors": "Màu sắc", "admin.section.footer": "Chân trang" },
