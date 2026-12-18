@@ -1,15 +1,46 @@
 {
-  "name": "Ví dụ ghi chú", "slug": "notes", "version": "1.0.0", "requires": { "cms": ">=1.7.0 <2.0.0" },
-  "aiContract": 1,
-  "collections": { "notes": { "fields": [{ "key": "title", "type": "text", "public": true, "role": "label" }, { "key": "body", "type": "textarea", "public": true, "role": "text" }] } },
+  "name": "Ví dụ ghi chú",
+  "slug": "notes",
+  "version": "1.0.0",
+  "requires": {
+    "cms": ">=1.7.0 <2.0.0"
+  },
+  "collections": {
+    "notes": {
+      "fields": [
+        {
+          "key": "title",
+          "type": "text",
+          "public": true,
+          "role": "label"
+        },
+        {
+          "key": "body",
+          "type": "textarea",
+          "public": true,
+          "role": "text"
+        }
+      ]
+    }
+  },
   "ai": {
+    "aiContract": 1,
     "summary": "Ghi chú nội bộ: xem và đổi tiêu đề ghi chú",
-    "useWhen": ["cần xem hoặc đổi tiêu đề ghi chú"],
-    "data": [{ "name": "note", "perLocale": true, "fields": [{ "key": "title", "type": "text", "role": "label" }, { "key": "body", "type": "textarea", "role": "text" }, { "key": "pin", "type": "text", "role": "secret" }] }],
-    "actions": [
-      { "id": "notes.list", "description": "Liệt kê ghi chú", "risk": "read", "permission": "notes.view", "output": { "type": "object", "properties": { "titles": { "type": "array", "items": { "type": "string", "role": "label" } } } } },
-      { "id": "notes.retitle", "description": "Đổi tiêu đề ghi chú", "risk": "write", "permission": "notes.edit", "kind": "notes/title", "apply": true, "revert": true,
-        "input": { "type": "object", "properties": { "noteId": { "type": "number" }, "title": { "type": "string" } } } }
-    ]
+    "useWhen": [
+      "cần xem hoặc đổi tiêu đề ghi chú"
+    ],
+    "data": {
+      "note": {
+        "label": "Ghi chú",
+        "perLocale": true,
+        "read": "notes.view",
+        "write": "notes.edit",
+        "fields": {
+          "title": "label",
+          "body": "text",
+          "pin": "secret"
+        }
+      }
+    }
   }
 }

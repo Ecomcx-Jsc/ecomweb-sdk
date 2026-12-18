@@ -15,21 +15,22 @@ test("plugin ví dụ đạt cả bộ kiểm chuẩn", () => {
 
 test("thiếu role → bộ kiểm báo", () => {
   const m = manifest();
-  delete m.ai.data[0].fields[1].role;
+  delete m.ai.data.note.fields.body;
+  m.ai.data.note.fields.body = {};
   assert.ok(checkRoleCoverage(m).some((e: string) => e.includes("ai.data.note.body")));
 });
 
 test("không quyền → không thấy việc; việc không khai quyền bị báo", () => {
   assert.equal(harness.can({ roles: [] }, "notes.view"), false);
-  assert.deepEqual(checkHiddenWithoutPermission(manifest(), harness.can), []);
-  const m = manifest(); delete m.ai.actions[0].permission;
-  assert.ok(checkHiddenWithoutPermission(m, harness.can).some((e: string) => e.includes("chưa khai")));
-  assert.ok(checkHiddenWithoutPermission(manifest(), () => true).length > 0, "harness lỏng quyền phải bị bắt");
+  assert.deepEqual(checkHiddenWithoutPermission(harness), []);
+  const noPerm = { ...harness, actions: [{ id: "notes.list", risk: "read" }] };
+  assert.ok(checkHiddenWithoutPermission(noPerm).some((e: string) => e.includes("chưa khai")));
+  assert.ok(checkHiddenWithoutPermission({ ...harness, can: () => true }).length > 0, "harness lỏng quyền phải bị bắt");
 });
 
 test("write: hoàn tác thiếu sót (không trả về y cũ) bị bắt; ghi thẳng khi đề xuất bị bắt", () => {
   const bad = { ...harness, revert: (it: { target: string }, s: { notes: Record<string, { title: string }> }) => { s.notes[it.target].title = "?"; } };
-  assert.ok(checkWriteRoundTrip(manifest(), bad).some((e: string) => e.includes("KHÁC trạng thái cũ")));
+  assert.ok(checkWriteRoundTrip(bad).some((e: string) => e.includes("KHÁC trạng thái cũ")));
   const direct = { ...harness, propose: (id: string, s: { notes: Record<string, { title: string }> }) => { s.notes[1].title = "x"; return harness.propose(id, s); } };
-  assert.ok(checkWriteRoundTrip(manifest(), direct).some((e: string) => e.includes("ghi thẳng")));
+  assert.ok(checkWriteRoundTrip(direct).some((e: string) => e.includes("ghi thẳng")));
 });

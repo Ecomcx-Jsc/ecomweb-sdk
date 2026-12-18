@@ -9,24 +9,27 @@ export function checkRoleCoverage(manifest) {
   return aiRules(manifest, "plugin").errors;
 }
 
-/** 2. Không quyền → không thấy việc. `can(user, permission)` do harness cho; việc không khai quyền = ai cũng thấy → lỗi. */
-export function checkHiddenWithoutPermission(manifest, can) {
+/**
+ * 2. Không quyền → không thấy việc. Việc riêng khai bằng code (IAiAction) nên harness tự liệt kê `actions`:
+ * [{ id, risk: "read"|"write"|"money", permission, kind? }]. `can(user, permission)` do harness cho; việc không khai quyền = ai cũng thấy → lỗi.
+ */
+export function checkHiddenWithoutPermission(harness) {
   const errors = [];
   const nobody = { id: "nobody", permissions: [] };
-  for (const a of manifest.ai?.actions ?? []) {
+  for (const a of harness.actions ?? []) {
     if (!a.permission) { errors.push(`${a.id}: chưa khai "permission" — việc phải gắn quyền của plan 61`); continue; }
-    if (can(nobody, a.permission)) errors.push(`${a.id}: người không có quyền vẫn thấy việc`);
+    if (harness.can(nobody, a.permission)) errors.push(`${a.id}: người không có quyền vẫn thấy việc`);
   }
   return errors;
 }
 
 /**
  * 3. Việc write: áp → hoàn tác → dữ liệu về y như cũ (so từng byte của JSON).
- * harness: { seed(): store, propose(actionId, store): [{kind,target,before,after}], apply(item, store), revert(item, store) }
+ * harness: { actions, seed(): store, propose(actionId, store): [{kind,target,before,after}], apply(item, store), revert(item, store) }
  */
-export function checkWriteRoundTrip(manifest, harness) {
+export function checkWriteRoundTrip(harness) {
   const errors = [];
-  for (const a of (manifest.ai?.actions ?? []).filter((x) => x.risk === "write")) {
+  for (const a of (harness.actions ?? []).filter((x) => x.risk === "write")) {
     const store = harness.seed();
     const original = structuredClone(store);
     const items = harness.propose(a.id, store);
@@ -48,7 +51,7 @@ export function checkWriteRoundTrip(manifest, harness) {
 export function runKit(manifest, harness) {
   return [
     { name: "role phủ đủ", errors: checkRoleCoverage(manifest) },
-    { name: "không quyền thì không thấy việc", errors: checkHiddenWithoutPermission(manifest, harness.can) },
-    { name: "write: áp → hoàn tác về y cũ", errors: checkWriteRoundTrip(manifest, harness) },
+    { name: "không quyền thì không thấy việc", errors: checkHiddenWithoutPermission(harness) },
+    { name: "write: áp → hoàn tác về y cũ", errors: checkWriteRoundTrip(harness) },
   ];
 }

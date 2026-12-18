@@ -12,11 +12,10 @@ const run = (extra: Record<string, unknown>) => {
   writeFileSync(join(dir, "plugin.json"), JSON.stringify({ ...base, ...extra }));
   return validate(dir) as { errors: string[]; warnings: string[] };
 };
-const ai = (o: Record<string, unknown>) => ({ aiContract: 1, ai: o });
-const action = (o: Record<string, unknown> = {}) => ({ id: "demo.list", description: "Liệt kê", risk: "read", ...o });
+const ai = (o: Record<string, unknown>) => ({ ai: { aiContract: 1, ...o } });
 const has = (list: string[], text: string) => list.some((x) => x.includes(text));
 
-test("plugin chưa khai ai.data / aiContract → chỉ cảnh báo, không đỏ", () => {
+test("plugin chưa khai ai → chỉ cảnh báo, không đỏ", () => {
   const r = run({});
   assert.ok(has(r.warnings, "Chưa dùng được với AI"));
   assert.ok(!r.errors.some((e) => e.includes("role") || e.includes("ai.")));
@@ -33,49 +32,39 @@ test("thuộc tính khối là chuỗi hiện cho người xem mà không có ro
   assert.ok(has(blocks({ title: { type: "string", role: "bogus" } }), 'role "bogus" không hợp lệ'));
 });
 
-test("trường ai.data là chuỗi không role → đỏ; cột public không role → đỏ", () => {
-  const d = (fields: unknown) => run(ai({ data: [{ name: "faq", fields }] })).errors;
-  assert.ok(has(d([{ key: "q", type: "text" }]), "ai.data.faq.q: chuỗi chưa khai role"));
-  assert.ok(!has(d([{ key: "q", type: "text", role: "text" }, { key: "n", type: "number" }]), "role"));
+test("trường ai.data (object theo tên) thiếu role / role sai → đỏ; đủ → qua; lồng nhau duyệt tới con", () => {
+  const d = (fields: unknown) => run(ai({ data: { faq: { fields } } })).errors;
+  assert.ok(has(d({ q: { type: "text" } }), "ai.data.faq.q: chưa khai role"));
+  assert.ok(has(d({ q: "bogus" }), 'ai.data.faq.q: role "bogus" không hợp lệ'));
+  assert.deepEqual(d({ q: "text", n: { role: "config" } }).filter((e) => e.includes("ai.")), []);
+  assert.ok(has(d({ items: { role: "text", fields: { title: "label", url: {} } } }), "ai.data.faq.items.url: chưa khai role"));
+  assert.ok(!has(d({ group: { fields: { a: "text" } } }), "ai.data.faq.group"));
   const c = (public_: boolean) => run({ ...ai({ summary: "x" }), collections: { notes: { fields: [{ key: "title", type: "text", public: public_ }] } } }).errors;
   assert.ok(has(c(true), "collections.notes.title: cột hiện cho người xem"));
   assert.ok(!has(c(false), "role"));
 });
 
-test("việc write thiếu apply / revert / kind → đỏ; đủ → qua; read không cần", () => {
-  const w = (o: Record<string, unknown>) => run(ai({ actions: [action({ id: "demo.fix", risk: "write", ...o })] })).errors;
-  assert.ok(has(w({}), 'thiếu "apply"'));
-  assert.ok(has(w({ kind: "demo/note", apply: true }), 'thiếu "revert"'));
-  assert.ok(has(w({ apply: true, revert: true }), 'cần "kind"'));
-  assert.ok(!w({ kind: "demo/note", apply: true, revert: true }).some((e) => e.includes("ai.actions")));
-  assert.ok(!run(ai({ actions: [action()] })).errors.some((e) => e.includes("ai.actions")));
+test("tên kiểu bí mật mà role khác secret → đỏ", () => {
+  const d = (fields: unknown) => run(ai({ data: { faq: { fields } } })).errors;
+  assert.ok(has(d({ apiKey: "text" }), 'tên giống bí mật nhưng role "text"'));
+  assert.ok(has(d({ password: "config" }), "phải là \"secret\""));
+  assert.ok(!has(d({ apiKey: "secret" }), "bí mật"));
+  assert.ok(has(run({ ...ai({}), blocks: [{ name: "demo/x", attributes: { token: { type: "string", role: "label" } } }] }).errors, "blocks.demo/x.token: tên giống bí mật"));
 });
 
-test("việc audience visitor → đỏ (chưa hỗ trợ); staff / bỏ trống → qua", () => {
-  const a = (audience?: string) => run(ai({ actions: [action(audience ? { audience } : {})] })).errors;
-  assert.ok(has(a("visitor"), "chưa được hỗ trợ"));
-  assert.ok(!has(a("staff"), "audience"));
-  assert.ok(!has(a(), "audience"));
+test("aiContract khác 1 (hoặc để ngoài ai) → đỏ", () => {
+  assert.ok(has(run({ ai: { aiContract: 2 } }).errors, "aiContract"));
+  assert.ok(has(run({ aiContract: 1 }).errors, "phải nằm trong"));
+  assert.ok(!has(run(ai({ data: {} })).errors, "aiContract"));
 });
 
-test("schema đầu ra có trường secret → đỏ (theo role hoặc tên rõ là bí mật)", () => {
-  const o = (properties: unknown) => run(ai({ actions: [action({ output: { type: "object", properties } })] })).errors;
-  assert.ok(has(o({ key: { type: "string", role: "secret" } }), 'trường bí mật "key"'));
-  assert.ok(has(o({ apiKey: { type: "string" } }), 'trường bí mật "apiKey"'));
-  assert.ok(has(o({ rows: { type: "array", items: { type: "object", properties: { password: { type: "string" } } } } }), "rows[].password"));
-  assert.ok(!has(o({ title: { type: "string", role: "text" }, tokenCount: { type: "number" } }), "bí mật"));
+test("audience visitor → đỏ; ai.actions trong plugin.json → đỏ (việc riêng khai bằng code)", () => {
+  assert.ok(has(run(ai({ data: { faq: { audience: "visitor", fields: { q: "text" } } } })).errors, "chưa được hỗ trợ"));
+  assert.ok(!has(run(ai({ data: { faq: { audience: "staff", fields: { q: "text" } } } })).errors, "audience"));
+  assert.ok(has(run(ai({ actions: [{ id: "demo.x" }] })).errors, "khai bằng code"));
 });
 
-test("việc nhận id người dùng / danh tính từ tham số → đỏ", () => {
-  const i = (properties: unknown) => run(ai({ actions: [action({ input: { type: "object", properties } })] })).errors;
-  for (const name of ["userId", "user_id", "actor", "runAs", "role"]) assert.ok(has(i({ [name]: { type: "string" } }), `"${name}" là danh tính`), name);
-  assert.ok(has(i({ filter: { type: "object", properties: { userId: { type: "number" } } } }), '"filter.userId"'));
-  assert.ok(!has(i({ postId: { type: "number" }, query: { type: "string" } }), "danh tính"));
-});
-
-test("id việc phải có tiền tố slug; trùng id / risk lạ → đỏ", () => {
-  assert.ok(has(run(ai({ actions: [action({ id: "other.x" })] })).errors, 'phải có dạng "demo.<việc>"'));
-  assert.ok(has(run(ai({ actions: [action(), action()] })).errors, "trùng id"));
-  assert.ok(has(run(ai({ actions: [action({ risk: "delete" })] })).errors, "risk"));
-  assert.ok(has(run({ aiContract: 2 }).errors, "aiContract"));
+test("ai.data sai hình dạng (mảng) / tên loại lạ → đỏ", () => {
+  assert.ok(has(run(ai({ data: [{ name: "faq" }] })).errors, "ai.data phải là object"));
+  assert.ok(has(run(ai({ data: { "Bad Name": { fields: {} } } })).errors, "tên loại"));
 });
