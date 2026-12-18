@@ -1012,3 +1012,24 @@ test("textStyle: màu, cỡ chữ và kiểu chữ thành style của <span>; gi
   const bad = await p({ size: "100px", transform: "url(x)" });
   assert.ok(!bad.includes("<span") && !bad.includes("100px") && !bad.includes("url("), bad);
 });
+
+test("trích nổi bật: blockquote kiểu pullquote ra class ecx-is-pullquote; căn rộng / trái / phải ra class căn", async () => {
+  const q = (attrs: Record<string, unknown>) => ({ type: "blockquote", attrs: { blockStyle: "pullquote", citation: "An", ...attrs }, content: [{ type: "paragraph", content: [{ type: "text", text: "q" }] }] });
+  const want: Record<string, RegExp> = { wide: /ecx-align-wide alignwide/, left: /ecx-align-left alignleft/, right: /ecx-align-right alignright/ };
+  for (const [align, re] of Object.entries(want)) {
+    const out = await html({ version: 1, blocks: [{ type: "richtext", data: { type: "doc", content: [q({ align })] } }] });
+    assert.match(out, /<blockquote class="[^"]*ecx-is-pullquote/, out);
+    assert.match(out, re, out); assert.match(out, /<cite>An<\/cite>/);
+  }
+  const none = await html({ version: 1, blocks: [{ type: "richtext", data: { type: "doc", content: [q({})] } }] });
+  assert.match(none, /ecx-is-pullquote/); assert.doesNotMatch(none, /ecx-align-/);
+});
+
+test("nền hex sáng không khai chữ: khối tự có màu chữ tối; khai chữ thì giữ màu đã khai", async () => {
+  const grp = (style: Record<string, unknown>) => ({ type: "group", attrs: { style }, content: [{ type: "paragraph", content: [{ type: "text", text: "x" }] }] });
+  const run = (g: unknown) => html({ version: 1, blocks: [{ type: "richtext", data: { type: "doc", content: [g] } }] });
+  const auto = await run(grp({ color: { background: "#f5f5f5" } }));
+  assert.match(auto, /color:#[0-9a-f]{6};background:#f5f5f5/, auto);
+  const own = await run(grp({ color: { background: "#f5f5f5", text: "#ff0000" } }));
+  assert.match(own, /color:#ff0000/); assert.doesNotMatch(own, /color:#0f1e29/);
+});
