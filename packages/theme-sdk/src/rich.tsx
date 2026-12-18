@@ -686,15 +686,15 @@ async function renderNodeInner(node: Node, key: string, ctx: RenderContext): Pro
       const cols = Math.min(3, Math.max(1, Number(a.columns) || 1));
       const List = a.listStyle === "bullets" || a.listStyle === "none" ? "ul" : "ol";
       const list = (
-        <List className={cx("ecx-toc-list", a.listStyle === "none" && "is-plain", cols > 1 && `has-cols-${cols}`)}>
-          {items.map((h, i) => <li key={i} className={`ecx-toc-l${h.level}`} style={h.level > min ? { marginLeft: `${h.level - min}em` } : undefined}><a href={`#${h.id}`}>{h.text}</a></li>)}
+        <List className={cx("ecx-contents-list", a.listStyle === "none" && "is-plain", cols > 1 && `has-cols-${cols}`)}>
+          {items.map((h, i) => <li key={i} className={`ecx-contents-l${h.level}`} style={h.level > min ? { marginLeft: `${h.level - min}em` } : undefined}><a href={`#${h.id}`}>{h.text}</a></li>)}
         </List>
       );
       return (
-        <nav key={key} className={cx("ecx-toc", a.smoothScroll === true && "is-smooth")} aria-label={title}>
+        <nav key={key} className={cx("ecx-contents", a.smoothScroll === true && "is-smooth")} aria-label={title}>
           {a.collapsible === true
-            ? <details className="ecx-toc-details" open={a.startCollapsed !== true || undefined}><summary className="ecx-toc-title">{title}</summary>{list}</details>
-            : <>{a.showTitle !== false && <p className="ecx-toc-title">{title}</p>}{list}</>}
+            ? <details className="ecx-contents-details" open={a.startCollapsed !== true || undefined}><summary className="ecx-contents-title">{title}</summary>{list}</details>
+            : <>{a.showTitle !== false && <p className="ecx-contents-title">{title}</p>}{list}</>}
           {a.highlight === true && <TocSpy />}
         </nav>
       );

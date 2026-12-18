@@ -180,7 +180,7 @@ test("mục lục: tiêu đề H2–H(maxLevel) của cả bài, neo đúng id; 
     { type: "spacer", attrs: { height: "url(x)" } },
     { type: "cover", attrs: { overlay: "red;}x", src: "javascript:alert(1)" }, content: [{ type: "paragraph" }] },
   ] }, ctx({ labels: { toc: "Mục lục" } }));
-  assert.ok(out.includes('<nav class="ecx-toc" aria-label="Mục lục">'), out);
+  assert.ok(out.includes('<nav class="ecx-contents" aria-label="Mục lục">'), out);
   assert.ok(out.includes('href="#gioi-thieu"') && out.includes('href="#chi-tiet"') && !out.includes("Sâu quá</a>"), out);
   assert.ok(out.includes('class="ecx-spacer" style="height:1.5rem"'), out);
   assert.ok(!out.includes("javascript") && !out.includes("red;"), out);
@@ -310,9 +310,9 @@ test("gallery: linkTo=none bỏ liên kết, imageCrop=false giữ tỉ lệ ả
 test("mục lục 1.26: khoảng cấp, thu gọn (details), danh sách không dấu 2 cột, tô mục đang đọc", async () => {
   const h = (level: number, t: string) => ({ type: "heading", attrs: { level }, content: [{ type: "text", text: t }] });
   const out = await html({ type: "doc", content: [{ type: "tableOfContents", attrs: { minLevel: 3, maxLevel: 4, collapsible: true, startCollapsed: true, listStyle: "none", columns: 2, highlight: true, smoothScroll: true } }, h(2, "Hai"), h(3, "Ba"), h(4, "Bốn"), h(5, "Năm")] });
-  assert.match(out, /<nav class="ecx-toc is-smooth"/);
-  assert.match(out, /<details class="ecx-toc-details"><summary class="ecx-toc-title">/);
-  assert.match(out, /<ul class="ecx-toc-list is-plain has-cols-2">/);
+  assert.match(out, /<nav class="ecx-contents is-smooth"/);
+  assert.match(out, /<details class="ecx-contents-details"><summary class="ecx-contents-title">/);
+  assert.match(out, /<ul class="ecx-contents-list is-plain has-cols-2">/);
   assert.doesNotMatch(out, />Hai<\/a>/); assert.doesNotMatch(out, />Năm<\/a>/);
   assert.match(out, />Ba<\/a>/); assert.match(out, /margin-left:1em[^>]*><a[^>]*>Bốn/);
   assert.match(out, /<span hidden="">|<span hidden>/);
@@ -658,11 +658,11 @@ test("tab: icon ở trên + chỉ hiện icon → class của khối; không đ�
 test("mục lục: ẩn tiêu đề thì chỉ còn danh sách; thu gọn được thì tiêu đề vẫn hiện (là nút mở / đóng)", async () => {
   const doc = (attrs: Record<string, unknown>) => ({ type: "doc", content: [{ type: "tableOfContents", attrs }, { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Giới thiệu" }] }] });
   const shown = await html(doc({ title: "Nội dung" }), ctx());
-  assert.ok(shown.includes('class="ecx-toc-title"') && shown.includes("Giới thiệu"), shown);
+  assert.ok(shown.includes('class="ecx-contents-title"') && shown.includes("Giới thiệu"), shown);
   const hidden = await html(doc({ title: "Nội dung", showTitle: false }), ctx());
-  assert.ok(!hidden.includes("ecx-toc-title") && hidden.includes("ecx-toc-list") && hidden.includes('aria-label="Nội dung"'), hidden);
+  assert.ok(!hidden.includes("ecx-contents-title") && hidden.includes("ecx-contents-list") && hidden.includes('aria-label="Nội dung"'), hidden);
   const folded = await html(doc({ title: "Nội dung", showTitle: false, collapsible: true }), ctx());
-  assert.ok(folded.includes('<summary class="ecx-toc-title">Nội dung</summary>'), folded);
+  assert.ok(folded.includes('<summary class="ecx-contents-title">Nội dung</summary>'), folded);
 });
 
 test("tìm kiếm: phần Ô nhập / Nút và màu chữ gợi ý ra CSS trên website như khung soạn; giá trị màu lạ bị bỏ", async () => {
