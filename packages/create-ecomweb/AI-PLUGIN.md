@@ -1,0 +1,126 @@
+# Làm plugin dùng được với AI
+
+## 1. Vì sao
+AI trong CMS đi qua **một cổng chung** (middleware của core): danh tính → lọc quyền → kiểm schema → giới hạn lượt → chạy → lọc đầu ra → nhật ký.
+Mặc định **cấm**: plugin chưa khai `ai.aiContract` thì AI không thấy dữ liệu của nó (`validate` chỉ cảnh báo). Muốn AI dịch / đọc / đề xuất sửa, plugin phải khai rõ từng trường là gì và ai được đụng vào.
+
+## 2. Khai role
+Role cho AI biết nên làm gì với một chuỗi:
+
+| role | AI làm gì |
+|---|---|
+| `text` / `label` | dịch |
+| `url` | giữ (link nội bộ đổi sang bản dịch) |
+| `media` | giữ file, dịch alt |
+| `code` / `config` | giữ nguyên |
+| `secret` | **không bao giờ** đưa cho AI |
+
+Trường không khai role bị coi là `config` và báo "chưa khai".
+
+**Thuộc tính khối** và **cột dữ liệu**: chuỗi hiện cho người xem bắt buộc có `role` (`validate` báo đỏ nếu thiếu; thuộc tính nội bộ ghi `"visible": false`).
+
+```json
+{
+  "blocks": [{ "name": "hero", "attributes": {
+    "heading": { "type": "text", "role": "label" },
+    "link": { "type": "text", "role": "url" },
+    "internalNote": { "type": "text", "visible": false }
+  } }],
+  "collections": { "notes": { "fields": [
+    { "key": "title", "type": "text", "public": true, "role": "label" },
+    { "key": "body", "type": "textarea", "public": true, "role": "text" }
+  ] } }
+}
+```
+
+**`ai.data`** — loại dữ liệu để core tự sinh việc đọc / tìm. `read` chưa khai = không ai đọc được. `fields` lồng được.
+
+```json
+{
+  "ai": {
+    "aiContract": 1,
+    "summary": "Ghi chú nội bộ",
+    "data": {
+      "note": {
+        "label": "Ghi chú",
+        "perLocale": true,
+        "read": "notes.view",
+        "write": "notes.edit",
+        "fields": {
+          "title": "label",
+          "body": "text",
+          "pin": "secret",
+          "items": { "role": "text", "fields": { "title": "label" } }
+        }
+      }
+    }
+  }
+}
+```
+
+## 3. Việc riêng (C#)
+Việc riêng **không** liệt kê trong `plugin.json` — đăng ký DI bằng code. `risk`: `Read` chỉ đọc · `Write` chỉ **đề xuất** bộ thay đổi chờ duyệt · `Money` AI chỉ dẫn tới màn hình · `Destructive` xoá (vào thùng rác). Người hỏi thiếu một quyền trong `Capabilities` thì AI không thấy việc.
+
+```csharp
+public sealed class RetitleNote : IAiAction
+{
+    public string Id => "notes.retitle";
+    public string Description => "Đề xuất đổi tiêu đề ghi chú";
+    public JsonObject InputSchema => JsonNode.Parse("""{"type":"object","properties":{"id":{"type":"integer"},"title":{"type":"string","maxLength":200}},"required":["id","title"]}""")!.AsObject();
+    public JsonObject OutputSchema => JsonNode.Parse("""{"type":"object","properties":{}}""")!.AsObject();
+    public AiRisk Risk => AiRisk.Write;
+    public IReadOnlyList<string> Capabilities => ["notes.edit"];
+
+    public Task<AiActionResult> RunAsync(AiActionCall call, CancellationToken ct)
+    {
+        // Không ghi ở đây: chỉ trả bộ thay đổi. call.User là người hỏi thật (core lấy từ phiên).
+        var id = call.Input["id"]!.GetValue<long>().ToString();
+        var item = new AiChangeItem("notes/title", id, null, JsonValue.Create(call.Input["title"]!.GetValue<string>()));
+        return Task.FromResult(new AiActionResult(Changes: [item]));
+    }
+}
+```
+
+Mỗi `Kind` của việc `Write` cần một `IAiChangeKind` (tiền tố slug bắt buộc). Bấm Áp dụng → `ApplyAsync`; hoàn tác → `RevertAsync`; cả hai nhận người **đang bấm** và phải kiểm quyền. `ApplyAsync` trả giá trị cũ thật sự bị thay. Hoàn tác phải đưa dữ liệu về **y như cũ**.
+
+```csharp
+public sealed class NoteTitleKind(INoteStore store) : IAiChangeKind
+{
+    public string Kind => "notes/title";
+    public bool Permits(AiChangeItem item, ICurrentUser user) => user.Can("notes.edit");
+    public JsonNode Validate(string target, JsonNode? after) =>
+        after is JsonValue v && v.TryGetValue<string>(out var s) && s.Length is > 0 and <= 200 ? after : throw new AiChangeRejectedException("title");
+    public async Task<(JsonNode Before, string Label)> ReadAsync(string target, JsonNode after, ICurrentUser user, CancellationToken ct) =>
+        (JsonValue.Create(await store.GetTitleAsync(target, ct))!, "Tiêu đề ghi chú");
+    public async Task<JsonNode> ApplyAsync(AiChangeItem item, ICurrentUser user, CancellationToken ct)
+    {
+        if (!Permits(item, user)) throw new AiChangeForbiddenException();
+        var old = await store.GetTitleAsync(item.Target, ct);
+        await store.SetTitleAsync(item.Target, item.After!.GetValue<string>(), ct);
+        return JsonValue.Create(old)!;
+    }
+    public async Task RevertAsync(AiChangeItem item, ICurrentUser user, CancellationToken ct)
+    {
+        if (!Permits(item, user)) throw new AiChangeForbiddenException();
+        await store.SetTitleAsync(item.Target, item.Before!.GetValue<string>(), ct);
+    }
+}
+```
+(`INoteStore` là kho của plugin bạn — không thuộc SDK.) Dữ liệu đổi sau lúc AI đề xuất → ném `AiChangeConflictException` (409), không ghi đè. Xoá vĩnh viễn: `Permanent => true` bị sổ từ chối cho việc `Destructive`.
+
+## 4. Gợi ý đúng lúc trong trình soạn bài
+Đăng ký một việc `Read` có `Id` kết thúc `.post-hints`, đầu vào `{ postId }`, đầu ra `{ hints: [ { code, label, field, fix } ] }` (khai đủ trong `OutputSchema`).
+`field` = ô cần sửa (`title` / `excerpt` / `featured` / tên taxonomy). `fix` (tuỳ chọn) = `Id` của việc `Write` có `Id` chứa `.hint-fix-`, đầu vào `{ postId }`, trả bộ thay đổi pending → nút "Sửa bằng AI". Việc phát hiện phải rẻ, không gọi AI.
+
+## 5. Không được
+- Nhận id người dùng / danh tính qua tham số — dùng `call.User`.
+- Trả `secret` ở đầu ra (trường `"role": "secret"` bị bỏ; tên giống `password`, `token`, `api_key`… mà role khác `secret` bị `validate` báo đỏ).
+- Khai `"audience": "visitor"` — chưa hỗ trợ, `validate` báo đỏ.
+- Khai `ai.actions` hay `aiContract` ở gốc `plugin.json` — sai chỗ.
+
+## 6. Kiểm
+```bash
+npx @ecomcx/create-ecomweb validate    # luật AI: role thiếu, secret, visitor, tên loại…
+npm test                               # trong repo SDK: gồm bộ kiểm chuẩn
+```
+Bộ kiểm chuẩn ở `packages/conformance` (không cần AI thật, không cần core): copy `example/harness.mjs` thành harness của bạn (`actions` với `risk`/`permission`/`kind`, `can`, `seed`, `propose`, `apply`, `revert`), rồi gọi `runKit(manifest, harness)` → mảng `{ name, errors }`, rỗng = đạt. Kiểm: role phủ đủ, không quyền → không thấy việc, `Write` áp → hoàn tác về y cũ. Chi tiết: [../conformance/README.md](../conformance/README.md).

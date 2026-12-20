@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { IntlMessageFormat } from "intl-messageformat";
 import { readJson, backendSources, expandSources } from "./util.mjs";
+import { aiRules } from "./validate-ai.mjs";
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,63}$/;
 const SEMVER = /^\d+\.\d+\.\d+(?:[-+].*)?$/;
@@ -177,6 +178,9 @@ export function validate(dir) {
     if (manifest.backend && !sources && !(fs.existsSync(path.join(dir, "backend")) && fs.readdirSync(path.join(dir, "backend")).some((f) => f.endsWith(".csproj"))) && !fs.existsSync(path.join(dir, manifest.backend.assembly)))
       errors.push("Không thấy backend/*.csproj hoặc DLL đã build");
   }
+  const aiCheck = aiRules(manifest, kind);
+  errors.push(...aiCheck.errors);
+  warnings.push(...aiCheck.warnings);
   warnings.push(...hardcodedColors(dir));
   // SDK 2.0: entry chính có server-only → Next báo lỗi build, nên chặn ngay khi đóng gói
   errors.push(...clientImportsServerEntry(dir));

@@ -51,7 +51,7 @@ npx @ecomcx/create-ecomweb pull                                 # lấy thay đ�
 npx @ecomcx/create-ecomweb push                                 # đưa lên site, từ chối nếu server đã đổi (--force để ghi đè)
 ```
 
-Hướng dẫn viết theme và plugin: `docs/theme-guide.md`, `docs/plugin-guide.md` trong repo core `Ecomcx-Jsc/ecomweb`. Tra cứu API theme SDK: [packages/theme-sdk/API.md](packages/theme-sdk/API.md).
+Hướng dẫn viết theme và plugin: `docs/theme-guide.md`, `docs/plugin-guide.md` trong repo core `Ecomcx-Jsc/ecomweb`. Tra cứu API theme SDK: [packages/theme-sdk/API.md](packages/theme-sdk/API.md). Plugin dùng được với AI (role, việc riêng, kiểm chuẩn): [packages/create-ecomweb/AI-PLUGIN.md](packages/create-ecomweb/AI-PLUGIN.md).
 
 ## Phát triển
 

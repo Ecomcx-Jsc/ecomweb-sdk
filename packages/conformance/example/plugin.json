@@ -1,0 +1,46 @@
+{
+  "name": "Ví dụ ghi chú",
+  "slug": "notes",
+  "version": "1.0.0",
+  "requires": {
+    "cms": ">=1.7.0 <2.0.0"
+  },
+  "collections": {
+    "notes": {
+      "fields": [
+        {
+          "key": "title",
+          "type": "text",
+          "public": true,
+          "role": "label"
+        },
+        {
+          "key": "body",
+          "type": "textarea",
+          "public": true,
+          "role": "text"
+        }
+      ]
+    }
+  },
+  "ai": {
+    "aiContract": 1,
+    "summary": "Ghi chú nội bộ: xem và đổi tiêu đề ghi chú",
+    "useWhen": [
+      "cần xem hoặc đổi tiêu đề ghi chú"
+    ],
+    "data": {
+      "note": {
+        "label": "Ghi chú",
+        "perLocale": true,
+        "read": "notes.view",
+        "write": "notes.edit",
+        "fields": {
+          "title": "label",
+          "body": "text",
+          "pin": "secret"
+        }
+      }
+    }
+  }
+}
