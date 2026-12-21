@@ -238,6 +238,19 @@
           },
           "prefix": {
             "type": "string"
+          },
+          "revokedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -247,7 +260,9 @@
           "createdAt",
           "expiresAt",
           "lastUsedAt",
-          "lastUsedIp"
+          "lastUsedIp",
+          "scopes",
+          "revokedAt"
         ],
         "type": "object"
       },
@@ -266,6 +281,15 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
             ]
           }
         },
@@ -4225,6 +4249,62 @@
       }
     },
     "/api/auth/tokens": {
+      "delete": {
+        "operationId": "DELETE_api_auth_tokens",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      },
       "get": {
         "operationId": "GET_api_auth_tokens",
         "responses": {

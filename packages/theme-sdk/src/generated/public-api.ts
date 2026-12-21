@@ -330,7 +330,7 @@ export interface paths {
         get: operations["GET_api_auth_tokens"];
         put?: never;
         post: operations["POST_api_auth_tokens"];
-        delete?: never;
+        delete: operations["DELETE_api_auth_tokens"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1020,11 +1020,15 @@ export interface components {
             lastUsedIp: null | string;
             name: string;
             prefix: string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            scopes: string[];
         };
         ApiTokenInput: {
             /** Format: int32 */
             expiresInDays?: null | number | string;
             name?: null | string;
+            scopes?: null | string[];
         };
         ArchiveRow: {
             /** Format: int32 */
@@ -3165,6 +3169,60 @@ export interface operations {
             };
             /** @description Unsupported Media Type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblemSchema"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblemSchema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblemSchema"];
+                };
+            };
+        };
+    };
+    DELETE_api_auth_tokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblemSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
