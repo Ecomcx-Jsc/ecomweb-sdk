@@ -47,6 +47,9 @@ export interface ArticleField {
   min?: number;
   max?: number;
   maxLength?: number;
+  /** Length the box likes best; outside it AI is asked to correct itself, the value is still allowed. */
+  bestMin?: number;
+  bestMax?: number;
   /** How to fill it well, for AI ("30 to 60 characters, keyword first"). */
   hint?: string;
   readOnly?: boolean;
