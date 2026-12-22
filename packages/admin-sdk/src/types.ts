@@ -34,6 +34,28 @@ export interface MetaBoxProps {
   terms?: Record<string, number[]>;
 }
 
+/** One value of the open article that a plugin box offers to AI. */
+export interface ArticleField {
+  /** Meta key; dots reach inside an object ("_my_plugin.title"). */
+  key: string;
+  label: string;
+  value?: unknown;
+  /** Default: taken from the value. json = an object or a list of objects. */
+  type?: "text" | "number" | "boolean" | "list" | "json";
+  /** Allowed values; AI may answer with the label, the value is stored. */
+  options?: Array<{ value: string; label?: string }>;
+  min?: number;
+  max?: number;
+  maxLength?: number;
+  /** How to fill it well, for AI ("30 to 60 characters, keyword first"). */
+  hint?: string;
+  readOnly?: boolean;
+  /** Never sent to AI, not even its value (password, private key). */
+  secret?: boolean;
+}
+/** A plugin box describes its fields and what is still wrong with the article; core needs no knowledge of the plugin. */
+export interface ArticleAi { fields?: ArticleField[]; checks?: string[] }
+
 /** Một dòng trong danh sách bài (kèm meta đã khai báo trong metaKeys của cột). */
 export interface PostListRow { id: number; type: string; title: string; slug: string; status: string; locale: string; link: string; meta?: Record<string, any> | null; [k: string]: any }
 
@@ -124,6 +146,8 @@ export interface MetaBox {
   /** CMS ≥ 1.48: không bọc khung + tiêu đề của CMS — component tự vẽ các hộp thu gọn của mình (vd mỗi nhóm trường một hộp). CMS cũ vẫn bọc khung. */
   frameless?: boolean;
   component: ComponentType<MetaBoxProps>;
+  /** What the AI chat beside the article may read and set here; called each time the owner sends a message. CMS versions without it ignore this. */
+  ai?: (props: MetaBoxProps) => ArticleAi | null | undefined | Promise<ArticleAi | null | undefined>;
 }
 
 /** Phần trình soạn plugin ẩn được (CMS ≥ 1.35.0) — như "Ẩn trên màn hình" của ACF / remove_post_type_support. */
@@ -161,6 +185,8 @@ export interface EditorSidebar {
   headerItem?: ComponentType<MetaBoxProps & { active: boolean; toggle(): void }>;
   priority?: number;
   component: ComponentType<MetaBoxProps>;
+  /** What the AI chat beside the article may read and set here; called each time the owner sends a message. CMS versions without it ignore this. */
+  ai?: (props: MetaBoxProps) => ArticleAi | null | undefined | Promise<ArticleAi | null | undefined>;
 }
 
 export interface AdminPage {
