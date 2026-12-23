@@ -1014,7 +1014,7 @@ interface BlockAttrSpec extends AttrSpec { /** Nhãn trong form cài đặt (ch�
 #### `BlockDefinition`
 
 ```ts
-interface BlockDefinition extends Required<Pick<BlockDefinitionInput, "name" | "title" | "content" | "version">> { description?: string; icon?: string; keywords: string; category?: string; attributes: Record<string, BlockAttrSpec>; migrate: Record<number, (attrs: Record<string, unknown>) => Record<string, unknown>>; placeholder?: BlockPlaceholder; }
+interface BlockDefinition extends Required<Pick<BlockDefinitionInput, "name" | "title" | "content" | "version">> { description?: string; icon?: string; keywords: string; category?: string; attributes: Record<string, BlockAttrSpec>; migrate: Record<number, (attrs: Record<string, unknown>) => Record<string, unknown>>; placeholder?: BlockPlaceholder; example?: BlockExample; }
 ```
 
 #### `BlockDefinitionInput`
