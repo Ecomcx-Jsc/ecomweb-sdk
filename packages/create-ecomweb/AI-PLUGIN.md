@@ -118,13 +118,40 @@ public sealed class NoteTitleKind(INoteStore store) : IAiChangeKind
 Đăng ký một việc `Read` có `Id` kết thúc `.post-hints`, đầu vào `{ postId }`, đầu ra `{ hints: [ { code, label, field, fix } ] }` (khai đủ trong `OutputSchema`).
 `field` = ô cần sửa (`title` / `excerpt` / `featured` / tên taxonomy). `fix` (tuỳ chọn) = `Id` của việc `Write` có `Id` chứa `.hint-fix-`, đầu vào `{ postId }`, trả bộ thay đổi pending → nút "Sửa bằng AI". Việc phát hiện phải rẻ, không gọi AI.
 
-## 5. Không được
+## 5. Trình soạn trong form của plugin
+`ContentEditor` của admin-sdk **đã có sẵn Trợ lý AI** (CMS ≥ 1.58): AI đọc, viết, sắp bố cục bằng mọi khối đang có. Không khai gì cũng chạy; chỉ nên đặt `label` để AI biết đang viết gì.
+
+```tsx
+<ContentEditor id={product.id} label="Mô tả sản phẩm" value={product.body} onChange={setBody}
+  ai={{
+    fields: [{ key: "name", label: "Tên sản phẩm", value: product.name, maxLength: 120 }],
+    onField: (key, value) => update({ [key]: value }),
+  }} />
+```
+
+AI chỉ sửa bản đang mở; form của bạn vẫn là nơi lưu. Người dùng gõ vào ô trong lúc AI làm thì chữ của họ được giữ.
+
+Muốn AI biết thêm về tài liệu, hoặc đòi quyền riêng: cài `IAiDocument`, đăng ký DI, rồi khai `ai={{ type: "notes/newsletter", id: String(id) }}`.
+
+```csharp
+public sealed class NewsletterDocument(INoteStore store) : IAiDocument
+{
+    public string Plugin => "notes";
+    public string Type => "newsletter";
+    public IReadOnlyList<string> Capabilities => ["notes.edit"];   // để trống = không ai mở được
+    public async Task<AiDocumentInfo?> OpenAsync(string? id, string? locale, ICurrentUser user, CancellationToken ct) =>
+        id is null ? null : new(await store.GetTitleAsync(id, ct), Guide: "Dưới 200 từ, một lời kêu gọi ở cuối.", Facts: "Người nhận: hội viên");
+}
+```
+`Guide` là lời dặn viết sẵn của plugin; dữ liệu người dùng nhập phải để ở `Facts`.
+
+## 6. Không được
 - Nhận id người dùng / danh tính qua tham số — dùng `call.User`.
 - Trả `secret` ở đầu ra (trường `"role": "secret"` bị bỏ; tên giống `password`, `token`, `api_key`… mà role khác `secret` bị `validate` báo đỏ).
 - Khai `"audience": "visitor"` — chưa hỗ trợ, `validate` báo đỏ.
 - Khai `ai.actions` hay `aiContract` ở gốc `plugin.json` — sai chỗ.
 
-## 6. Kiểm
+## 7. Kiểm
 ```bash
 npx @ecomcx/create-ecomweb validate    # luật AI: role thiếu, secret, visitor, tên loại…
 npm test                               # trong repo SDK: gồm bộ kiểm chuẩn

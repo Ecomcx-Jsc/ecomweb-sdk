@@ -565,6 +565,29 @@ export interface SortableBoardProps {
   columnClassName?(col: string): string | undefined; className?: string; /** id khối không kéo được */ fixed?: string[];
 }
 
+/** Khai cho Trợ lý AI trong `ContentEditor`. */
+export interface ContentEditorAi {
+  /** Loại tài liệu plugin đăng ký ở máy chủ (`IAiDocument`), dạng `<slug>/<loại>`, và mã của tài liệu. Bỏ trống: ô nội dung chung. */
+  type?: string;
+  id?: string;
+  locale?: string;
+  /** Các ô chữ ngoài nội dung mà AI được đọc và điền (tên, tóm tắt…). Không đưa mật khẩu, mã bí mật vào đây. */
+  fields?: Array<{ key: string; label: string; value: string; maxLength?: number; hint?: string }>;
+  /** AI điền một ô trong `fields`: cập nhật form của bạn, người dùng vẫn bấm Lưu. */
+  onField?(key: string, value: string): void;
+}
+
+export interface ContentEditorProps {
+  id: string | number;
+  value: unknown;
+  onChange(content: unknown): void;
+  height?: number;
+  kind?: string;
+  className?: string;
+  label?: string;
+  ai?: ContentEditorAi | false;
+}
+
 export interface UiKit {
   /**
    * Nút. CMS mới: `variant` thêm `soft` · `link` · `success` · `warning`; `size` thêm `lg` và `icon` (nút vuông chỉ có biểu tượng — cần `aria-label`); `fullWidth`; `href` vẽ thẻ `<a>`.
@@ -802,8 +825,11 @@ export interface UiKit {
    * Trình soạn nội dung dạng khối của CMS nhúng trong form (mô tả sản phẩm…): định dạng chữ, ảnh, bảng, nút, khối của theme / plugin.
    * `value` là nội dung dạng khối (`{ version, blocks }`, như `post.content`), chỉ đọc lúc mở — đổi `id` để nạp lại; `onChange` nhận nội dung mới.
    * CMS ≥ 1.40.
+   *
+   * Trợ lý AI có sẵn khi website bật AI, dùng được mọi khối mà không phải khai gì. `label` cho AI biết ô này là gì ("Mô tả sản phẩm").
+   * `ai` để AI đọc và điền cả các ô chữ cạnh nội dung, hoặc dùng loại tài liệu riêng của plugin (`IAiDocument`); `ai={false}` tắt AI ở ô này. CMS ≥ 1.58.
    */
-  ContentEditor?: ComponentType<{ id: string | number; value: unknown; onChange(content: unknown): void; height?: number; kind?: string; className?: string }>;
+  ContentEditor?: ComponentType<ContentEditorProps>;
   /**
    * Trình soạn văn bản HTML dùng chung (ProseMirror): vào / ra là chuỗi HTML đã lọc. `toolbar` chọn nút: mức dựng sẵn
    * `"basic"` | `"standard"` | `"full"`, danh sách id nút (`"|"` ngăn nhóm), hoặc `{ preset, add, remove, more }`. Plugin thêm nút
