@@ -46,6 +46,9 @@ export function aiRules(manifest, kind = "plugin") {
   }
   if (data != null && (typeof data !== "object" || Array.isArray(data))) errors.push("ai.data phải là object theo tên loại dữ liệu");
 
+  if (ai.bindings != null && (typeof ai.bindings !== "object" || Array.isArray(ai.bindings) || Object.values(ai.bindings).some((v) => typeof v !== "string" || !v)))
+    errors.push('ai.bindings phải là object { "<tên nguồn>": "<quyền>" }');
+
   // Thuộc tính khối: chuỗi hiện cho người xem phải có role (visible:false = chỉ dùng nội bộ, không cần)
   for (const b of manifest.blocks ?? []) {
     for (const [key, a] of Object.entries(b?.attributes ?? {})) {

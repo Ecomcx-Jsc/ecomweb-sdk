@@ -58,6 +58,12 @@ Trường không khai role bị coi là `config` và báo "chưa khai".
 }
 ```
 
+**`ai.bindings`** — quyền cần có để AI dùng một nguồn dữ liệu đăng ký bằng `registerBindingSource`: `"bindings": { "cost": "notes.cost.view" }` (tên nguồn bỏ tiền tố slug). Không khai = AI dùng được như người đang mở trình soạn, nên nguồn có dữ liệu nhạy cảm **phải** khai.
+
+**Trong trình soạn bài, không cần khai gì thêm**: khối (`registerBlock`), ô thêm vào khối có sẵn (`registerBlockPanel`), mục menu khối (`registerBlockAction`), hiệu ứng (`registerAnimation`), mẫu (`registerPattern`) và nguồn dữ liệu tự có mặt với AI. Đặt `label` rõ nghĩa: AI hiểu và gọi ô bằng đúng nhãn người dùng nhìn thấy.
+
+**Lên phiên bản**: core giữ chạy mọi `aiContract` cũ còn hỗ trợ; plugin khai `1` không phải sửa khi core có số mới.
+
 ## 3. Việc riêng (C#)
 Việc riêng **không** liệt kê trong `plugin.json` — đăng ký DI bằng code. `risk`: `Read` chỉ đọc · `Write` chỉ **đề xuất** bộ thay đổi chờ duyệt · `Money` AI chỉ dẫn tới màn hình · `Destructive` xoá (vào thùng rác). Người hỏi thiếu một quyền trong `Capabilities` thì AI không thấy việc.
 

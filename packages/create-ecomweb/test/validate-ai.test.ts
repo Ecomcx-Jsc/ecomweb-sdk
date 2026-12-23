@@ -68,3 +68,9 @@ test("ai.data sai hình dạng (mảng) / tên loại lạ → đỏ", () => {
   assert.ok(has(run(ai({ data: [{ name: "faq" }] })).errors, "ai.data phải là object"));
   assert.ok(has(run(ai({ data: { "Bad Name": { fields: {} } } })).errors, "tên loại"));
 });
+
+test("ai.bindings: tên nguồn → quyền; sai kiểu → đỏ", () => {
+  assert.ok(!has(run(ai({ bindings: { cost: "demo.cost.view" } })).errors, "ai.bindings"));
+  assert.ok(has(run(ai({ bindings: { cost: 1 } })).errors, "ai.bindings"));
+  assert.ok(has(run(ai({ bindings: ["cost"] })).errors, "ai.bindings"));
+});
