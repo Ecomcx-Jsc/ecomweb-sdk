@@ -2,7 +2,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { getAdjacentPost, getArchives, getPosts, getTerms } from "./api";
 import { Link, LoginOutLink, NavDrawer, NavToggle, QueryFilterBar, ScrollRow } from "./client";
 import { buildPostQuery, SORTS } from "./query-filters";
-import { Comments, FeaturedImage, LanguageSwitcher, Menu, Pagination, PostDate, SearchForm, TermLinks } from "./components";
+import { Comments, FeaturedImage, LanguageSwitcher, Menu, Pagination, PostDate, SearchForm, Slot, TermLinks } from "./components";
 import { getT } from "./i18n";
 import { applyFilters } from "./runtime";
 import { localeHref } from "./locale";
@@ -69,7 +69,10 @@ export async function renderDynamic(node: RenderNode, key: string, ctx: RenderCo
     case "postContent": {
       if (!post || !ctx.data) return null;
       const { PostContent } = await import("./content");
-      return <PostContent key={key} post={post} page={Number(ctx.data.query?.trang)} />;
+      const body = <PostContent key={key} post={post} page={Number(ctx.data.query?.trang)} />;
+      // Chỗ plugin chèn trước / sau nội dung: chỉ bài chính của trang, không lặp theo từng bài trong danh sách
+      if (post.id !== ctx.data.post?.id) return body;
+      return <Fragment key={key}><Slot name="before.content" data={ctx.data} />{body}<Slot name="after.content" data={ctx.data} /></Fragment>;
     }
     case "postExcerpt":
       if (!post?.excerpt) return null;

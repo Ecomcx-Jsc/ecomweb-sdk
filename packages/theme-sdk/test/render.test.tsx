@@ -1033,3 +1033,13 @@ test("nền hex sáng không khai chữ: khối tự có màu chữ tối; khai 
   const own = await run(grp({ color: { background: "#f5f5f5", text: "#ff0000" } }));
   assert.match(own, /color:#ff0000/); assert.doesNotMatch(own, /color:#0f1e29/);
 });
+
+test("postContent: chỗ chèn của plugin nằm trước và sau nội dung bài chính, không lặp trong danh sách bài", async () => {
+  const main = { id: 1, title: "Bài chính" }, other = { id: 2, title: "Bài trong danh sách" };
+  const draw = (post?: unknown) => renderDynamic({ type: "postContent" } as never, "k", ctx({ data: { post: main } as never, ...(post ? { post: post as never } : {}) }), async () => []) as Promise<any>;
+  const children = (await draw()).props.children;
+  assert.deepEqual(children.map((c: any) => c.props.name ?? c.props.post.id), ["before.content", 1, "after.content"]);
+  assert.deepEqual([children[0].props.data.post.id, children[2].props.data.post.id], [1, 1]);
+  assert.equal((await draw(other)).props.post.id, 2);
+  assert.equal(await renderDynamic({ type: "postContent" } as never, "k", ctx(), async () => []), null);
+});
