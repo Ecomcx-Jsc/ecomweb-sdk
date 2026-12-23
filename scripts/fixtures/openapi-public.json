@@ -85,6 +85,20 @@
         ],
         "type": "object"
       },
+      "AdminLocaleInput": {
+        "properties": {
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "locale"
+        ],
+        "type": "object"
+      },
       "AdminSessionResult": {
         "properties": {
           "accessToken": {
@@ -144,6 +158,20 @@
         "required": [
           "locale",
           "link"
+        ],
+        "type": "object"
+      },
+      "AnonymousTypeOfstring": {
+        "properties": {
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "locale"
         ],
         "type": "object"
       },
@@ -917,6 +945,12 @@
       },
       "MeDto": {
         "properties": {
+          "adminLocale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "bio": {
             "type": [
               "null",
@@ -931,6 +965,12 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "effectiveAdminLocale": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "email": {
             "type": "string"
@@ -963,7 +1003,9 @@
           "roles",
           "capabilities",
           "bio",
-          "securityRequirement"
+          "securityRequirement",
+          "adminLocale",
+          "effectiveAdminLocale"
         ],
         "type": "object"
       },
@@ -3440,6 +3482,104 @@
         ]
       }
     },
+    "/api/auth/me/admin-locale": {
+      "put": {
+        "operationId": "PUT_api_auth_me_admin_locale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLocaleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Payload Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/options": {
       "get": {
         "operationId": "GET_api_auth_options",
@@ -4610,6 +4750,56 @@
         },
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/public/admin-locale": {
+      "get": {
+        "operationId": "GET_api_public_admin_locale",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymousTypeOfstring"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemSchema"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "tags": [
+          "public"
         ]
       }
     },
