@@ -1230,6 +1230,8 @@ export interface components {
             enabled: boolean;
             language: string;
             message: string;
+            /** @default false */
+            suspended: boolean;
             timezone: string;
             title: string;
             /** Format: date-time */
@@ -1561,6 +1563,7 @@ export interface components {
         SiteDto: {
             activePlugins: string[];
             activeTheme: string;
+            commentsRequireLogin: boolean;
             dateFormat: string;
             defaultLocale: string;
             extra: components["schemas"]["JsonObject"];

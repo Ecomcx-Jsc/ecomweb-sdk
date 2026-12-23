@@ -919,6 +919,10 @@
           "message": {
             "type": "string"
           },
+          "suspended": {
+            "default": false,
+            "type": "boolean"
+          },
           "timezone": {
             "type": "string"
           },
@@ -939,7 +943,8 @@
           "message",
           "until",
           "language",
-          "timezone"
+          "timezone",
+          "suspended"
         ],
         "type": "object"
       },
@@ -2144,6 +2149,9 @@
           "activeTheme": {
             "type": "string"
           },
+          "commentsRequireLogin": {
+            "type": "boolean"
+          },
           "dateFormat": {
             "type": "string"
           },
@@ -2239,6 +2247,7 @@
         "required": [
           "activePlugins",
           "activeTheme",
+          "commentsRequireLogin",
           "dateFormat",
           "defaultLocale",
           "extra",

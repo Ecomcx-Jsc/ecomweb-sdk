@@ -202,8 +202,10 @@ const DEFAULT_LABELS: CommentLabels = {
 };
 
 /** fields: ô thêm của plugin (captcha…) — Comments của SDK truyền <Slot name="comment_form.fields" />. Ô name="extra.*" gửi kèm trong "extra". */
-export function CommentForm({ postId, parentId, labels, fields }: { postId: number; parentId?: number; labels?: Partial<CommentLabels>; fields?: ReactNode }) {
+export function CommentForm({ postId, parentId, labels, fields, login }: { postId: number; parentId?: number; labels?: Partial<CommentLabels>; fields?: ReactNode;
+  /** Website only takes comments from signed-in members: what a visitor sees in place of the form. */ login?: { href: string; text: string; link: string } }) {
   const L = { ...DEFAULT_LABELS, ...labels };
+  const user = useCurrentUser();
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -229,6 +231,7 @@ export function CommentForm({ postId, parentId, labels, fields }: { postId: numb
     }
   }
 
+  if (login && !user) return <p className="comment-login">{login.text} <a href={login.href}>{login.link}</a></p>;
   return (
     <form className="comment-form" onSubmit={onSubmit}>
       <h3>{L.title}</h3>
