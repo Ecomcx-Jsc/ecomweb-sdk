@@ -35,7 +35,7 @@ ChangePasswordForm({ labels }: { labels?: Partial<AuthLabels>; }): JSX.Element
 fields: ô thêm của plugin (captcha…) — Comments của SDK truyền <Slot name="comment_form.fields" />. Ô name="extra.*" gửi kèm trong "extra".
 
 ```ts
-CommentForm({ postId, parentId, labels, fields }: { postId: number; parentId?: number; labels?: Partial<CommentLabels>; fields?: ReactNode; }): JSX.Element
+CommentForm({ postId, parentId, labels, fields, login }: { postId: number; parentId?: number; labels?: Partial<CommentLabels>; fields?: ReactNode; login?: { href: string; text: string; link: string; }; }): JSX.Element
 ```
 
 #### `CommentList`

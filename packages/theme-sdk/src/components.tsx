@@ -231,7 +231,7 @@ export async function Comments({ post, title, perPage, order, avatarSize, showDa
       {page && page.totalPages > 1 && <CommentsMore postId={post.id} totalPages={page.totalPages} site={dateSite} perPage={perPage} order={order} avatarSize={avatarSize} showDate={showDate} labels={{ more: t("comments.more"), loading: t("comments.loading"), error: t("comments.form.error") }} />}
       {post.commentStatus === "open"
         ? <CommentForm postId={post.id} labels={labels} fields={<Slot name="comment_form.fields" props={{ post }} />}
-          login={site.commentsRequireLogin ? { href: `${localeHref(site, "/login")}?redirect=${encodeURIComponent(post.url)}`, text: t("comments.login"), link: t("comments.login_link") } : undefined} />
+          login={site.commentsRequireLogin ? { href: `${localeHref(site, "/login")}?redirect=${encodeURIComponent(post.link)}`, text: t("comments.login"), link: t("comments.login_link") } : undefined} />
         : <p className="no-comments">{t("comments.closed")}</p>}
       <Slot name="comments.after" props={{ post }} />
     </section>
