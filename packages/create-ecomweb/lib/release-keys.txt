@@ -1,0 +1,4 @@
+# Ecomcx release public keys, written by scripts/release/ecomweb-sign.mjs new-key. The private keys exist only on the owner's computer.
+# Both empty = no release keys yet: the Store signature alone is checked, as before.
+primary=
+backup=
