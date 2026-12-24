@@ -41,7 +41,12 @@ registerSlot({ id: "vi-du/ghi-chu", slot: "dashboard.before", component: GhiChu 
 | --- | --- |
 | `post.header.actions` | Đầu trình soạn. Nhận `{ post, type, draft, saving }`. |
 | `post.editor.before`, `post.editor.after`, `post.sidebar.end` | Trước hoặc sau vùng soạn và cuối cột bên. Nhận `{ post, type, draft }`. |
+| `post.editor.tab` | Thẻ ở cột trái trình soạn (CMS sau 1.58). Nhận `{ post, type, draft }`. Đăng ký với `id` và `title`. |
 | `post_list.actions` | Đầu danh sách nội dung. Nhận `{ type }`. |
+| `content.list.tabs`, `comments.tabs` | Bên phải hàng thẻ trạng thái (CMS sau 1.58). Nhận `{ type, status, setStatus }`; bình luận không có `type`. |
+| `admin.topbar.start`, `admin.sidebar.top`, `admin.account.menu` | Bên trái thanh đầu trang, đầu thanh bên và menu tài khoản (CMS sau 1.58). Nhận `{ path, me, site }`; thanh bên có thêm `collapsed`. |
+| `ai.chat.header.actions`, `ai.chat.composer.before` | Đầu khung và trên ô nhập của mọi khung chat AI (CMS sau 1.58). Nhận `{ target, conversationId, busy, draft, setDraft, close }`; `target.type` là `admin`, `post`, `template`, `email`, `theme` hoặc loại tài liệu của tiện ích. |
+| `email.editor.toolbar` | Thanh nút của trang soạn mẫu email (CMS sau 1.58). Nhận `{ template, locale, dirty, saving }`. |
 | `login.form.fields` | Trong ô đăng nhập, đăng ký hoặc quên mật khẩu. Nhận `{ form }` với giá trị `login`, `register` hoặc `forgot_password`. |
 | `login.brand`, `login.form.before`, `login.form.after`, `login.footer` | Vùng nhận diện, trước hoặc sau biểu mẫu, và chân trang đăng nhập. Nhận `{ branding }`. |
 | `login.page` | Thay toàn bộ trang đăng nhập. Nhận `{ branding, canRegister, CoreForm, Shell, auth }`. |

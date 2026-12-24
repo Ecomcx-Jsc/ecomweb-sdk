@@ -389,7 +389,9 @@ export type AdminListName =
   /** Dòng gói trên kho, có slug, kind, name, version và installedVersion. */
   | "store"
   /** Dòng dữ liệu gồm các trường của bảng, id, ngữ cảnh plugin và table, cùng dòng gốc trong record. */
-  | "plugin-data";
+  | "plugin-data"
+  /** Dòng mẫu email, có name, label, owner, recipient, enabled và editedLocales (CMS sau 1.58; chỉ cho nút trên dòng). */
+  | "email-templates";
 
 /** Mẫu (pattern): đoạn nội dung dựng sẵn, chèn = chép khối vào bài. */
 /**
