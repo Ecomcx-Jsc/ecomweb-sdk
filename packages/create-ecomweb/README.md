@@ -172,6 +172,8 @@ Chạy trước khi cài CMS hoặc trong thư mục theme/plugin đang làm. L�
 
 `✓` là đạt, `!` là cảnh báo, `✗` là mục phải sửa. Cảnh báo và lỗi đi kèm cách xử lý. `--json` in một đối tượng có `checks` và `exitCode`. Từng mục có `id`, `status` (`ok`, `warn`, `fail`), `message` và `fix` khi có hướng dẫn xử lý. Cả hai chế độ trả mã thoát 1 nếu có mục `✗`, còn lại trả 0.
 
+Cài một website thật không cần Node.js: chạy `curl -fsSL https://store.ecomcx.com/install.sh | sh` trên máy chủ. Lệnh `install` dưới đây dành cho người viết theme/plugin đã có sẵn Node.js.
+
 `install` dùng chung phần kiểm tra RAM và các cổng cần cho kiểu cài. Khi dùng `--docker`, lệnh kiểm tra thêm Docker, Compose và đĩa Docker. Lệnh in cảnh báo và dừng nếu phải sửa lỗi, trước khi hỏi phiên bản từ Store hay tải gói.
 
 ### Kiểm tra: `validate`, `check`, `test`
