@@ -186,6 +186,8 @@ Kiểm tra **không cần mạng** trên `theme.json` hoặc `plugin.json`: tên
 
 Đóng gói rồi gửi lên CMS để **chạy thử quy trình cài mà không cài**: kiểm manifest, biên dịch mã C#, quét bảo mật, giống hệt khi cài thật và khi nộp Store. In lỗi biên dịch, kết quả quét (`safe`, `warning`, `dangerous`, `blocked`) và từng phát hiện. Kết thúc thành công nếu gói cài được mà không cần xác nhận rủi ro. Cần kết nối tới một CMS (xem [Kết nối](#kết-nối-tới-một-site)). Với theme dùng `validate`, rồi `deploy`.
 
+Nếu plugin đã cài và đang bật trên CMS đó (CMS ≥ 1.60.0), `check` còn nhắc chức năng AI chưa dùng tốt được: chưa khai quyền, chưa có mô tả, nhận dữ liệu tự do. Giấu chức năng khỏi AI bằng `.NoAi()`, cho "một trong các quyền" bằng `RequireAnyCapability(...)` hoặc `"capability": ["a", "b"]` ở menu: xem [AI-PLUGIN.md](AI-PLUGIN.md) (gói npm không kèm tệp này; đọc trong repo SDK).
+
 #### `test [thư-mục]`
 
 Chạy các bộ test có trong thư mục dự án. Với dự án plugin cũ có `tests/*.csproj`, lệnh vẫn đóng gói rồi chạy `dotnet test` như trước. Thư viện `Cms.Plugin.Testing` cài gói lên môi trường thử theo thông tin kết nối CMS. Lệnh truyền `CMS_TEST_PACKAGE` (đường dẫn zip), `CMS_TEST_SLUG`, và `CMS_URL`, `CMS_USER`, `CMS_PASSWORD` nếu có. [Kết nối tới một site](#kết-nối-tới-một-site)
