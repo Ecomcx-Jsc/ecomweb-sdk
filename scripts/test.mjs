@@ -6,7 +6,7 @@
 import { build } from "esbuild";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -48,6 +48,9 @@ try {
   const files = [];
   const walk = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) f.isDirectory() ? walk(path.join(d, f.name)) : files.push(path.join(d, f.name)); };
   walk(out);
+  // store-cms.mjs đọc tệp này cạnh nó; gộp vào test thì "cạnh nó" là thư mục test
+  const keys = path.join(out, "create-ecomweb/test");
+  if (existsSync(keys)) copyFileSync(path.join(root, "packages/create-ecomweb/lib/release-keys.txt"), path.join(keys, "release-keys.txt"));
   // Múi giờ cố định: snapshot có giờ tường (đếm ngược không rõ múi giờ dùng giờ của máy) phải giống nhau trên máy dev và CI (UTC)
   execFileSync(process.execPath, ["--test", ...files], { stdio: "inherit", env: { ...process.env, TZ: "Asia/Ho_Chi_Minh" } });
 } finally { rmSync(out, { recursive: true, force: true }); }
