@@ -123,6 +123,7 @@ export function validate(dir) {
   } else {
     const declared = ["collections", "settings", "postTypes", "taxonomies", "postStatuses", "postMeta", "userMeta", "imageSizes", "capabilities", "menus"].some((k) => manifest[k] && Object.keys(manifest[k]).length);
     contentDeclarations(manifest, errors);
+    menuCapabilities(manifest, errors, warnings);
     for (const [name, size] of Object.entries(manifest.imageSizes ?? {}))
       if (!/^[a-z0-9_-]{1,40}$/.test(name) || !(size?.width >= 1 && size.width <= 4000) || !((size.height ?? 0) >= 0 && (size.height ?? 0) <= 4000))
         errors.push(`imageSizes: cỡ "${name}" không hợp lệ (tên a-z 0-9 _ -, width 1–4000, height 0–4000)`);
@@ -385,6 +386,21 @@ function findLegacyCalls(srcDir) {
 }
 
 /** Khai báo nội dung dùng chung cho plugin.json và theme.json (cùng quy tắc với core — Cms.Packaging/Manifests.cs). */
+/** "capability" của menu: một quyền, hoặc mảng "có một là đủ" (CMS ≥ 1.60.0; CMS cũ hơn từ chối gói vì mục menu sai). */
+function menuCapabilities(manifest, errors, warnings) {
+  let lists = false;
+  for (const m of Array.isArray(manifest.menus) ? manifest.menus : []) {
+    const cap = m?.capability;
+    if (cap == null || typeof cap === "string") continue;
+    if (!Array.isArray(cap) || !cap.length || cap.some((c) => typeof c !== "string" || !c.trim()))
+      errors.push(`menus "${m.id}": capability phải là một tên quyền hoặc mảng tên quyền không rỗng`);
+    else lists = true;
+  }
+  const [, major = 0, minor = 0] = /(?:>=|\^|~|^)\s*(\d+)\.(\d+)/.exec(manifest.requires?.cms?.trim() ?? "") ?? [];
+  if (lists && !(major > 1 || (major == 1 && minor >= 60)))
+    warnings.push('menus có "capability" dạng mảng cần CMS ≥ 1.60.0 — nên ghi "requires": { "cms": ">=1.60.0" }');
+}
+
 function contentDeclarations(manifest, errors, checkNames = false) {
   for (const key of Object.keys(manifest.postMeta ?? {}))
     if (!/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,99}$/.test(key)) errors.push(`postMeta: khoá "${key}" không hợp lệ (chữ, số, _ - . :, tối đa 100 ký tự)`);
