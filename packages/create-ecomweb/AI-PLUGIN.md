@@ -45,6 +45,16 @@ Trong `plugin.json`, `capability` của menu nhận chuỗi (như cũ) hoặc m�
 
 `create-ecomweb check` in thêm lời nhắc theo tên chức năng (chưa khai quyền, chưa có mô tả, dữ liệu tự do), đọc từ bản plugin đang cài và đang bật trên CMS đó. Chỉ nhắc, không chặn.
 
+## Tên trường trên thẻ duyệt
+
+AI đề xuất sửa dữ liệu của plugin thì người dùng thấy thẻ trước/sau. CMS lấy tên trường theo thứ tự (CMS ≥ 1.60.0):
+
+1. `"label"` trong `ai.data`: `"max_uses": { "role": "config", "label": "Số lượt dùng tối đa" }` (nhận cả `%khoá%` trong tệp dịch).
+2. `[Display(Name = "…")]`, hoặc `[Description("…")]` ngắn tối đa 60 ký tự, trên thuộc tính C# của thân yêu cầu.
+3. Khoá `field.<tên trường>` trong tệp dịch của plugin, vd `"field.maxUses": "Số lượt dùng tối đa"`.
+
+Không khai gì thì CMS chỉ tách chữ ("maxUses" thành "Max uses"), nên hãy khai ít nhất cách 3 cho mỗi ngôn ngữ.
+
 ## 2. Khai role
 Role cho AI biết nên làm gì với một chuỗi:
 
