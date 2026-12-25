@@ -5,7 +5,7 @@
  *                                "fields": { "<trường>": "<role>" | { "role": "<role>", "fields": { ... } } } } } }
  * Việc riêng của plugin khai bằng code C# (IAiAction + IAiChangeKind đăng ký DI), KHÔNG liệt kê trong plugin.json —
  * kiểm ở bộ kiểm chuẩn khi chạy. Thuộc tính khối (blocks[].attributes) và cột (collections.*.fields) khai { type, role }.
- * Plugin chưa khai ai / ai.aiContract: chỉ cảnh báo "chưa dùng được với AI".
+ * Plugin chưa khai ai / ai.aiContract: AI vẫn dùng được các chức năng có khai quyền; chỉ nhắc cách khai thêm loại dữ liệu riêng.
  */
 export const AI_ROLES = ["text", "label", "url", "media", "code", "config", "secret"];
 // Kiểu vốn là số / chọn từ danh sách: không phải chuỗi nội dung → không cần role
@@ -41,7 +41,7 @@ export function aiRules(manifest, kind = "plugin") {
   if (manifest.aiContract != null) errors.push('"aiContract" phải nằm trong "ai" (ai.aiContract), không để ở gốc plugin.json');
   if (ai.actions != null) errors.push('"ai.actions" không còn trong plugin.json — việc riêng khai bằng code C# (IAiAction + IAiChangeKind đăng ký DI)');
   if (!optedIn) {
-    if (kind === "plugin") warnings.push('Chưa dùng được với AI: chưa khai "ai.aiContract" / "ai.data" — AI sẽ không thấy dữ liệu của plugin này (mặc định cấm)');
+    if (kind === "plugin") warnings.push('AI chỉ thấy chức năng có khai quyền (RequireCapability, RequireAnyCapability); muốn AI đọc, dịch theo từng loại dữ liệu riêng thì khai thêm "ai.aiContract" / "ai.data"');
     return { errors, warnings };
   }
   if (data != null && (typeof data !== "object" || Array.isArray(data))) errors.push("ai.data phải là object theo tên loại dữ liệu");

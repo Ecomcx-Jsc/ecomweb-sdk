@@ -17,7 +17,7 @@ const has = (list: string[], text: string) => list.some((x) => x.includes(text))
 
 test("plugin chưa khai ai → chỉ cảnh báo, không đỏ", () => {
   const r = run({});
-  assert.ok(has(r.warnings, "Chưa dùng được với AI"));
+  assert.ok(has(r.warnings, "chức năng có khai quyền"));
   assert.ok(!r.errors.some((e) => e.includes("role") || e.includes("ai.")));
   // chuỗi không role ở plugin chưa tham gia hợp đồng cũng không đỏ
   assert.ok(!has(run({ blocks: [{ name: "demo/x", attributes: { title: { type: "string" } } }] }).errors, "role"));

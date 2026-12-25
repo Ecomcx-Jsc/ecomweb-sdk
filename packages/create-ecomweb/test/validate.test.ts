@@ -95,7 +95,7 @@ test('plugin.json › "ai": thiếu → nhắc (Store bắt buộc), sai kiểu 
   assert.ok(run(5).errors.some((e: string) => e.includes('"ai" phải là object')));
   assert.ok(run({ summary: "x", keywords: "shop" }).errors.some((e: string) => e.includes("ai.keywords")));
   const ok = run({ summary: "Cửa hàng: sản phẩm, giỏ hàng, thanh toán", useWhen: ["web bán hàng"], provides: "block productGrid" });
-  assert.ok(!ok.warnings.some((w: string) => w.includes("ai") && !w.startsWith("Chưa dùng được với AI")), ok.warnings.join("\n"));
+  assert.ok(!ok.warnings.some((w: string) => w.includes("ai") && !w.includes("chức năng có khai quyền")), ok.warnings.join("\n"));
 });
 
 test("token v1: theme thiếu token bắt buộc / CSS có mã màu cố định → cảnh báo (không chặn)", async () => {

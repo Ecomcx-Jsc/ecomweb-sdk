@@ -2,7 +2,58 @@
 
 ## 1. Vì sao
 AI trong CMS đi qua **một cổng chung** (middleware của core): danh tính → lọc quyền → kiểm schema → giới hạn lượt → chạy → lọc đầu ra → nhật ký.
-Mặc định **cấm**: plugin chưa khai `ai.aiContract` thì AI không thấy dữ liệu của nó (`validate` chỉ cảnh báo). Muốn AI dịch / đọc / đề xuất sửa, plugin phải khai rõ từng trường là gì và ai được đụng vào.
+**Không khai gì cũng dùng được** (CMS ≥ 1.59): AI tự thấy các chức năng (endpoint) của plugin **có khai quyền**, xem theo đúng quyền người hỏi, còn thêm / sửa / xoá / gửi thì người bấm đồng ý mới chạy. Chức năng không khai quyền: AI không thấy. Khai thêm `ai.data` / việc riêng (mục 2, 3) khi muốn AI dịch hoặc hiểu rõ từng trường.
+
+## Chức năng thường: quyền, giấu khỏi AI, menu
+
+Cần CMS ≥ 1.60.0 cho `RequireAnyCapability`, `.NoAi()` và menu nhiều quyền — ghi `"requires": { "cms": ">=1.60.0" }`. CMS cũ hơn từ chối gói (không chạy sai lặng lẽ). Ví dụ chạy được, dán nguyên vào `plugin.cs`:
+
+```csharp
+using Cms.Plugin.Sdk;
+using Cms.Plugin.Sdk.Registry;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+public sealed class Plugin : CmsPlugin
+{
+    public override void Register(IPluginContext ctx)
+    {
+        // Menu: có MỘT trong hai quyền là thấy
+        ctx.Admin.AddMenu(new AdminMenuItem("bookings", "Lịch hẹn", "/bookings") { AnyCapability = ["manage_options", "moderate_comments"] });
+        ctx.Endpoints.Map(r =>
+        {
+            // Có một trong hai quyền là gọi được, AI theo đúng luật đó. RequireCapability gọi nhiều lần vẫn là phải có ĐỦ.
+            r.MapGet("/bookings", () => Results.Ok(new { items = Array.Empty<object>() }))
+                .RequireAnyCapability("manage_options", "moderate_comments").WithSummary("List bookings");
+            // Giấu khỏi AI: người dùng gọi như thường, tài liệu API vẫn hiện
+            r.MapDelete("/bookings/{id:long}", (long id) => Results.NoContent())
+                .RequireCapability("manage_options").NoAi();
+        });
+    }
+}
+```
+
+Trong `plugin.json`, `capability` của menu nhận chuỗi (như cũ) hoặc mảng "có một là đủ":
+
+```json
+{
+  "requires": { "cms": ">=1.60.0" },
+  "menus": [{ "id": "bookings", "title": "Lịch hẹn", "path": "/bookings", "capability": ["manage_options", "moderate_comments"] }]
+}
+```
+
+`create-ecomweb check` in thêm lời nhắc theo tên chức năng (chưa khai quyền, chưa có mô tả, dữ liệu tự do), đọc từ bản plugin đang cài và đang bật trên CMS đó. Chỉ nhắc, không chặn.
+
+## Tên trường trên thẻ duyệt
+
+AI đề xuất sửa dữ liệu của plugin thì người dùng thấy thẻ trước/sau. CMS lấy tên trường theo thứ tự (CMS ≥ 1.60.0):
+
+1. `"label"` trong `ai.data`: `"max_uses": { "role": "config", "label": "Số lượt dùng tối đa" }` (nhận cả `%khoá%` trong tệp dịch).
+2. `[Display(Name = "…")]`, hoặc `[Description("…")]` ngắn tối đa 60 ký tự, trên thuộc tính C# của thân yêu cầu.
+3. Khoá `field.<tên trường>` trong tệp dịch của plugin, vd `"field.maxUses": "Số lượt dùng tối đa"`.
+
+Không khai gì thì CMS chỉ tách chữ ("maxUses" thành "Max uses"), nên hãy khai ít nhất cách 3 cho mỗi ngôn ngữ.
 
 ## 2. Khai role
 Role cho AI biết nên làm gì với một chuỗi:

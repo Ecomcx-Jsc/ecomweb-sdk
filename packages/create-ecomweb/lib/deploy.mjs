@@ -103,6 +103,26 @@ export async function check({ zipPath, kind }, { url, user, password, token }) {
     console.log(`  • Quét bảo mật: ${tone(r.scan.verdict)} (${r.scan.filesScanned} file)`);
     for (const f of r.scan.findings ?? []) console.log(`    ${f.severity === "critical" || f.severity === "high" ? c.red("✗") : c.yellow("!")} [${f.severity}] ${f.message}${f.file ? c.dim(` — ${f.file}`) : ""}`);
   }
+  if (r.slug) await aiReminders(base, auth, r.slug);
   console.log(r.ok ? c.green(`✓ ${r.slug} ${r.version}: cài được, không cần xác nhận rủi ro`) : c.red(`✗ ${r.slug ?? ""}: chưa đạt — sửa các lỗi trên`));
   return r.ok;
+}
+
+const AI_ISSUES = {
+  no_capability: "chưa khai quyền (RequireCapability) — AI không thấy chức năng này",
+  no_description: "chưa có mô tả (.WithSummary / .WithDescription) — AI dễ chọn nhầm",
+  free_input: "nhận dữ liệu tự do — khai kiểu cụ thể cho thân yêu cầu để AI điền đúng ô",
+};
+
+/** Lời nhắc theo chức năng đang gắn thật trên CMS (bản đang cài và đang bật). Chỉ nhắc; CMS cũ / chưa cài / thiếu quyền thì thôi. */
+async function aiReminders(base, auth, slug) {
+  let report;
+  try {
+    const res = await fetch(`${base}/api/admin/plugins/${encodeURIComponent(slug)}/ai-check`, { headers: auth });
+    if (!res.ok) return;
+    report = await res.json();
+  } catch { return; }
+  if (!report?.warnings?.length) return;
+  console.log(`  • Nhắc về AI (theo bản ${report.version} đang cài trên CMS này, không chặn):`);
+  for (const w of report.warnings) console.log(`    ${c.yellow("!")} ${w.function}: ${AI_ISSUES[w.issue] ?? w.issue}`);
 }
