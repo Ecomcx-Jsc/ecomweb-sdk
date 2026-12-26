@@ -10,6 +10,7 @@ Gõ `create-ecomweb` (hoặc `ecomweb`) không kèm lệnh con để xem trợ g
 - [Tham chiếu lệnh](#tham-chiếu-lệnh)
   - [Tạo mới: `theme`, `plugin`](#tạo-mới-theme-plugin)
   - [Kiểm tra máy: `doctor`](#kiểm-tra-máy-doctor)
+  - [Gói ngôn ngữ cho trang quản trị: `language`](#gói-ngôn-ngữ-cho-trang-quản-trị-language)
   - [Kiểm tra: `validate`, `check`, `test`](#kiểm-tra-validate-check-test)
   - [Đóng gói và cài: `pack`, `deploy`, `dev`](#đóng-gói-và-cài-pack-deploy-dev)
   - [Làm việc với theme đang chạy trên site: `login`, `clone`, `pull`, `push`](#làm-việc-với-theme-đang-chạy-trên-site-login-clone-pull-push)
@@ -160,6 +161,17 @@ Tạo plugin mới, mặc định gồm `plugin.json` và **một file C#** (`<T
 | `--dir <thư-mục>` | thư mục đích |
 
 Sinh ra thêm: `locales/` (vi, en), `package.json` và `tsconfig.json` (khi có `--admin` hoặc `--frontend`), `README.md`.
+
+### Gói ngôn ngữ cho trang quản trị: `language`
+
+Cần CMS ≥ 1.60. Thêm một thứ tiếng cho cả trang quản trị, không phải viết mã:
+
+```bash
+npx @ecomcx/create-ecomweb language ja       # tạo lang-ja/ với đủ câu cần dịch
+npx @ecomcx/create-ecomweb pack lang-ja      # đóng gói để tải lên hoặc nộp Store
+```
+
+Dịch vế phải trong `core-locales/ja.json`, giữ nguyên phần trong `{ }`; câu chưa dịch hiện tiếng Anh. CMS ra bản mới: chạy lại lệnh trong thư mục gói, câu đã dịch được giữ.
 
 ### Kiểm tra máy: `doctor`
 
