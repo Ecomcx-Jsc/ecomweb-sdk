@@ -999,6 +999,11 @@ export interface CmsAdmin {
     registerBlockPanel?(panel: BlockPanel): void;
     /** Mẫu — đoạn nội dung dựng sẵn trong tab "Mẫu" của trình chèn (CMS ≥ 1.12.0). */
     registerPattern?(pattern: EditorPattern): void;
+    /**
+     * Bộ icon riêng trong ô chọn icon của trình soạn (CMS ≥ 1.60): `set` = slug của plugin, `icons` = tên → mã SVG (`<svg viewBox="…">…</svg>`).
+     * Bài lưu thẳng hình của icon nên gỡ plugin thì icon đã chọn vẫn còn.
+     */
+    registerIcons?(set: string, icons: Record<string, string>): void;
     /** Hiệu ứng chuyển động thêm vào danh sách chọn ở tab Kiểu dáng › Chuyển động của mọi khối (CMS có mục Chuyển động trong trình soạn, kèm `@ecomcx/ecomweb-content` ≥ 1.16). */
     registerAnimation?(effect: MotionEffect): void;
     unregisterAnimation?(id: string): void;

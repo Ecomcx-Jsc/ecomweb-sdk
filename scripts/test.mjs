@@ -51,6 +51,7 @@ try {
   // store-cms.mjs đọc tệp này cạnh nó; gộp vào test thì "cạnh nó" là thư mục test
   const keys = path.join(out, "create-ecomweb/test");
   if (existsSync(keys)) copyFileSync(path.join(root, "packages/create-ecomweb/lib/release-keys.txt"), path.join(keys, "release-keys.txt"));
+  if (existsSync(keys)) copyFileSync(path.join(root, "packages/create-ecomweb/lib/admin-language.en.json"), path.join(keys, "admin-language.en.json"));
   // Múi giờ cố định: snapshot có giờ tường (đếm ngược không rõ múi giờ dùng giờ của máy) phải giống nhau trên máy dev và CI (UTC)
   execFileSync(process.execPath, ["--test", ...files], { stdio: "inherit", env: { ...process.env, TZ: "Asia/Ho_Chi_Minh" } });
 } finally { rmSync(out, { recursive: true, force: true }); }

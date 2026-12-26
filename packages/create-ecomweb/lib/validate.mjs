@@ -1,3 +1,4 @@
+import { isAdminLanguage } from "./language.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { IntlMessageFormat } from "intl-messageformat";
@@ -121,7 +122,11 @@ export function validate(dir) {
     if (manifest.screenshot && !fs.existsSync(path.join(dir, manifest.screenshot))) warnings.push(`Không thấy ảnh ${manifest.screenshot}`);
     if (fs.existsSync(path.join(dir, "node_modules"))) warnings.push("node_modules sẽ bị loại khỏi gói");
   } else {
-    const declared = ["collections", "settings", "postTypes", "taxonomies", "postStatuses", "postMeta", "userMeta", "imageSizes", "capabilities", "menus"].some((k) => manifest[k] && Object.keys(manifest[k]).length);
+    const declared = ["collections", "settings", "postTypes", "taxonomies", "postStatuses", "postMeta", "userMeta", "imageSizes", "capabilities", "menus", "adminLanguages"].some((k) => manifest[k] && Object.keys(manifest[k]).length);
+    for (const code of manifest.adminLanguages ?? []) {
+      if (!isAdminLanguage(code)) errors.push(`adminLanguages: mã "${code}" không dùng được (vd ja, zh-Hant; vi và en có sẵn trong CMS)`);
+      else if (!fs.existsSync(path.join(dir, "core-locales", `${code}.json`))) errors.push(`adminLanguages: thiếu core-locales/${code}.json`);
+    }
     contentDeclarations(manifest, errors);
     menuCapabilities(manifest, errors, warnings);
     for (const [name, size] of Object.entries(manifest.imageSizes ?? {}))

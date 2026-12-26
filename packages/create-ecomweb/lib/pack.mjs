@@ -132,7 +132,8 @@ export async function pack(dir, { out } = {}) {
       // AI.md: hướng dẫn dùng plugin cho AI của website (core đọc khi AI tra plugin) — đi cùng mục "ai" của plugin.json
       for (const extra of ["README.md", "AI.md", "LICENSE", "screenshot.png"]) if (fs.existsSync(path.join(dir, extra))) fs.copyFileSync(path.join(dir, extra), path.join(root, extra));
       // Bản dịch theo khoá (locales/{mã}.json) — CMS nạp cho cả admin lẫn backend
-      if (fs.existsSync(path.join(dir, "locales"))) copyFiltered(path.join(dir, "locales"), path.join(root, "locales"), (p) => p.endsWith(".json"));
+      for (const folder of ["locales", "core-locales"])
+        if (fs.existsSync(path.join(dir, folder))) copyFiltered(path.join(dir, folder), path.join(root, folder), (p) => p.endsWith(".json"));
       // Kỹ năng AI (skills/*.md: frontmatter name/description/slots) — core nạp theo slot, chủ site tắt được
       if (fs.existsSync(path.join(dir, "skills"))) copyFiltered(path.join(dir, "skills"), path.join(root, "skills"), (p) => p.endsWith(".md"));
       // File tĩnh cho website (CMS ≥ 1.30): phục vụ tại /extensions/plugins/<slug>/public/… — chỉ đuôi CMS phục vụ

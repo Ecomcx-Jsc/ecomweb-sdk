@@ -15,6 +15,7 @@ import path from "node:path";
 import { c, parseArgs } from "../lib/util.mjs";
 import { scaffoldPlugin, scaffoldTheme } from "../lib/scaffold.mjs";
 import { ADMIN_TEST, THEME_TEST } from "../lib/scaffold-tests.mjs";
+import { language } from "../lib/language.mjs";
 import { validate } from "../lib/validate.mjs";
 import { upgrade } from "../lib/upgrade.mjs";
 import { pack } from "../lib/pack.mjs";
@@ -34,6 +35,7 @@ const HELP = `${c.bold("create-ecomweb")} — công cụ viết theme/plugin cho
                                       kèm .csproj + SDK C# để IDE gợi ý code (cần .NET 10 cho gợi ý / build trên máy)
                                       --admin / --frontend: thêm giao diện React riêng · --project: dự án nhiều file · --no-backend
                                       --ci: tạo workflow GitHub Actions cho theme hoặc plugin
+  ${c.cyan("language")} <mã> [--dir x]            gói ngôn ngữ cho trang quản trị (vd ja): tạo mới, hoặc thêm câu mới vào gói đang có
   ${c.cyan("validate")} [thư-mục]                  kiểm tra theme.json / plugin.json
   ${c.cyan("doctor")} [--json]                       kiểm tra máy trước khi cài CMS hoặc làm theme/plugin
   ${c.cyan("upgrade")} [thư-mục]                   đưa project theme/plugin lên SDK mới nhất (theme-sdk, admin-sdk trên npm; SDK C# đi kèm CLI) rồi kiểm tra lại
@@ -59,7 +61,7 @@ Mặc định CMS ở http://localhost:5100 (hoặc môi trường của \`env u
 
 const args = parseArgs(process.argv.slice(2));
 const [cmd, ...rest] = args._;
-const DIR_FIRST = ["theme", "plugin", "env", "clone", "login"];
+const DIR_FIRST = ["theme", "plugin", "language", "env", "clone", "login"];
 
 /** Thông tin đăng nhập: tham số dòng lệnh → môi trường của `env up` (.cms-env) → biến môi trường (deploy tự đọc). */
 function connection() {
@@ -128,6 +130,12 @@ try {
         : scaffoldPlugin(name, { backend: args["no-backend"] ? false : args.project ? "project" : "source", admin: !!args.admin, frontend: !!args.frontend, tests: !!args.tests, dir: args.dir, ci: !!args.ci });
       console.log(c.green(`✓ Đã tạo ${cmd} ở ${path.relative(process.cwd(), root)}`));
       console.log(c.dim(`  cd ${path.relative(process.cwd(), root)} && npx ${CLI} dev`));
+      break;
+    }
+    case "language": {
+      const r = language(rest[0], path.resolve(args.dir ?? "."));
+      console.log(c.green(`✓ ${path.relative(process.cwd(), r.file)}: đã dịch ${r.done}/${r.total} câu`));
+      console.log(c.dim(`  Dịch phần bên phải của từng dòng, giữ nguyên chữ trong { }. Câu chưa dịch hiện tiếng Anh. CMS có bản mới: chạy lại lệnh này để thêm câu mới.`));
       break;
     }
     case "validate":
