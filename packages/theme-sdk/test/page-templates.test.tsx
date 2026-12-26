@@ -22,7 +22,7 @@ test("template landing / full-width có sẵn: theme khối vẫn có header / f
     const props = { data: { kind: "single", post } as never, site: site as never, settings: {}, template: "landing" };
     configureRuntime({ themes: { blk: { manifest: { slug: "blk", editing: "blocks" }, templates: {} } } as never, plugins: {} });
     const out = await render(await Landing(props));
-    assert.match(out, /^<header class="ecx-template-part ecx-template-part-header">.*HEAD.*<\/header><div class="ecx-full-width ecx-landing">.*BODY.*<\/div><footer class="ecx-template-part ecx-template-part-footer">.*FOOT.*<\/footer>$/);
+    assert.match(out, /^<header class="ecx-template-part ecx-template-part-header ecx-content">.*HEAD.*<\/header><div class="ecx-full-width ecx-landing">.*BODY.*<\/div><footer class="ecx-template-part ecx-template-part-footer ecx-content">.*FOOT.*<\/footer>$/);
     assert.doesNotMatch(out, /Tiêu đề/);
     const fw = await render(await FullWidth({ ...props, template: "full-width" }));
     assert.match(fw, /^<header[^>]*>.*HEAD.*<h1 class="entry-title ecx-page-title">Tiêu đề<\/h1>.*BODY.*<footer[^>]*>.*FOOT/);
