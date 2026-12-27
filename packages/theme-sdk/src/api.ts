@@ -28,7 +28,8 @@ const pluginApi = createFetchKit({
 
 /**
  * Gọi endpoint public của plugin khi render trên server: pluginFetch("ecomcx-seo", "/sitemap/news").
- * Cache theo tag "cms" (+ tags) như dữ liệu khác của CMS; noStore để luôn lấy mới.
+ * Cache theo tag "cms" và "plugin:{slug}" (+ tags) như dữ liệu khác của CMS; noStore để luôn lấy mới.
+ * CMS ≥ 1.60 tự làm mới "plugin:{slug}" khi quản trị viên đổi dữ liệu của plugin.
  * asUser: gửi kèm phiên của người đang xem (endpoint nhận ICurrentUser) — luôn không cache: pluginFetch("shop", "/cart", { asUser: true }).
  */
 export async function pluginFetch<T>(slug: string, path: string, opts: FetchOptions = {}): Promise<T> {
@@ -41,7 +42,7 @@ export async function pluginFetch<T>(slug: string, path: string, opts: FetchOpti
   try {
     const { data } = await pluginApi.get<T>(`/${slug}${path}`, opts.noStore
       ? { cache: "no-store", query: opts.query, headers: opts.headers }
-      : { next: { tags: ["cms", ...(opts.tags ?? [])], revalidate: opts.revalidate ?? 3600 }, query: opts.query, headers: opts.headers });
+      : { next: { tags: ["cms", `plugin:${slug}`, ...(opts.tags ?? [])], revalidate: opts.revalidate ?? 3600 }, query: opts.query, headers: opts.headers });
     return (data ?? null) as T;
   } catch (e) {
     if (isFetchKitError(e)) throw new CmsApiError(e.status ?? 0, `Plugin API ${e.status ?? e.type}: ${slug}${path}`);

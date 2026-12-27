@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { controlsCss, defineBlockControls } from "@ecomcx/ecomweb-content";
+import { pluginFetch } from "../src/api";
 import type { Site } from "../src/types";
 import { renderContent, type RenderContext } from "../src/rich";
 
@@ -55,4 +56,12 @@ test("phần nhắm chính thẻ khối (phần Nút = <a>): bo góc của phầ
   assert.ok(!/<a[^>]*style="[^"]*border-radius/.test(out), out);
   const plain = await html({ type: "doc", content: [{ type: "buttons", content: [{ type: "button", attrs: { text: "Mua", href: "/mua" } }] }] }, ctx());
   assert.ok(/<a[^>]*style="[^"]*border-radius/.test(plain), plain);
+});
+
+test("pluginFetch được giữ dưới nhãn của plugin để core làm mới khi dữ liệu đổi", async () => {
+  const seen: unknown[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (_url: unknown, init?: { next?: unknown }) => { seen.push(init?.next); return Response.json({ ok: 1 }); }) as typeof fetch;
+  try { await pluginFetch("shop", "/items", { tags: ["x"] }); } finally { globalThis.fetch = real; }
+  assert.deepEqual(seen, [{ tags: ["cms", "plugin:shop", "x"], revalidate: 3600 }]);
 });
