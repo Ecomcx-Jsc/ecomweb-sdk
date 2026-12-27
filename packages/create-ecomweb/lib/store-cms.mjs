@@ -5,6 +5,7 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { follow, pinned, trusted } from "./release-trust.mjs";
 import { run } from "./util.mjs";
 
 export const OFFICIAL_STORE = "https://store.ecomcx.com";
@@ -14,32 +15,21 @@ UY1kmTNSLXVCHP60ZQIU1MwLbtdldWAQTDfJIMRWNMlZoMp11Cg4zegs9g==
 -----END PUBLIC KEY-----`;
 
 /** Release keys (release-keys.txt, same file as the CMS updater/): the official Store's CMS must be signed by them. null = not in use. */
-export function releaseKeys(text) {
-  const line = (name) => text.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1].trim();
-  return line("primary") && line("backup") ? { primary: line("primary"), backup: line("backup") } : null;
-}
-const OFFICIAL_RELEASE_KEYS = releaseKeys(fs.readFileSync(new URL("./release-keys.txt", import.meta.url), "utf8"));
+const OFFICIAL_TRUST = pinned(fs.readFileSync(new URL("./release-keys.txt", import.meta.url), "utf8"));
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
-const pem = (base64) => `-----BEGIN PUBLIC KEY-----\n${base64}\n-----END PUBLIC KEY-----`;
 function signed(publicKeyPem, kind, slug, version, sha, signature) {
   try { return verify("sha256", Buffer.from(`cms-package-v1|${kind}|${slug}|${version}|${sha}`, "utf8"), { key: createPublicKey(publicKeyPem), dsaEncoding: "ieee-p1363" }, Buffer.from(signature, "base64")); }
   catch { return false; }
 }
-/** The owner replaced the primary key: the new one counts when the backup key signed it. */
-export function currentKeys(keys, said) {
-  if (!Number.isInteger(said?.serial) || said.serial < 1 || typeof said.key !== "string" || typeof said.signature !== "string") return keys;
-  return signed(pem(keys.backup), "release-key", "primary", String(said.serial), sha256(Buffer.from(said.key, "utf8")), said.signature) ? { ...keys, primary: said.key } : keys;
-}
-
 /** Signed content of one item of GET <Store>/api/core/releases, or null when the signature / content is wrong. */
-export function verifyItem(publicKeyPem, item, keys = null) {
+export function verifyItem(publicKeyPem, item, trust = null) {
   const { version, payload } = item ?? {};
-  const signature = keys ? item?.releaseSignature : item?.signature;
+  const signature = trust ? item?.releaseSignature : item?.signature;
   if (typeof version !== "string" || typeof payload !== "string" || typeof signature !== "string") return null;
   const sha = sha256(Buffer.from(payload, "utf8"));
-  if (!(keys ? [keys.primary, keys.backup].map(pem) : [publicKeyPem]).some((k) => signed(k, "core", "ecomweb", version, sha, signature))) return null;
+  if (!(trust ? trusted(trust, "core", "ecomweb", version, sha, signature) : signed(publicKeyPem, "core", "ecomweb", version, sha, signature))) return null;
   const p = JSON.parse(payload);
   return p?.kind === "core" && p?.version === version ? p : null;
 }
@@ -52,12 +42,12 @@ async function loadReleases({ storeUrl, publicKey }) {
   const store = (storeUrl || OFFICIAL_STORE).replace(/\/$/, "");
   const key = publicKey || (store === OFFICIAL_STORE ? OFFICIAL_PUBLIC_KEY : "");
   if (!key) throw new Error(`Store ${store}: cần khoá công khai của Store (STORE_PUBLIC_KEY, lấy ở ${store}/api/public-key) để kiểm chữ ký`);
-  let keys = key.replace(/\s/g, "") === OFFICIAL_PUBLIC_KEY.replace(/\s/g, "") ? OFFICIAL_RELEASE_KEYS : null;
-  if (keys) keys = currentKeys(keys, await fetch(`${store}/api/release-key`, { signal: AbortSignal.timeout(30_000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null));
+  let trust = key.replace(/\s/g, "") === OFFICIAL_PUBLIC_KEY.replace(/\s/g, "") ? OFFICIAL_TRUST : null;
+  if (trust) trust = follow(trust, await fetch(`${store}/api/release-keys`, { signal: AbortSignal.timeout(30_000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null));
   const r = await fetch(`${store}/api/core/releases`, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error(`Store ${store}: HTTP ${r.status}`);
   const releases = (await r.json()).filter((x) => !x.yanked && typeof x.version === "string" && !x.version.includes("-"))
-    .map((x) => verifyItem(key, x, keys)).filter((x) => x?.packages?.built)
+    .map((x) => verifyItem(key, x, trust)).filter((x) => x?.packages?.built)
     .sort((a, b) => newer(b.version, a.version));
   return { releases, store };
 }

@@ -27,23 +27,33 @@ test("từ chối nội dung bị sửa, chữ ký của khoá khác, phiên b�
 });
 
 // @ts-expect-error — mã nguồn CLI là .mjs không có .d.ts
-import { currentKeys } from "../lib/store-cms.mjs";
+import { challengeOf, composeList, follow, keyId, pinned, sha256 } from "../lib/release-trust.mjs";
 
-test("khoá phát hành: chữ ký của Store không đủ; khoá chính mới do khoá dự phòng ký thì nhận", () => {
-  const pair = () => generateKeyPairSync("ec", { namedCurve: "P-256" });
-  const b64 = (k: ReturnType<typeof pair>) => k.publicKey.export({ type: "spki", format: "der" }).toString("base64");
-  const by = (k: ReturnType<typeof pair>, kind: string, slug: string, version: string, text: string) =>
-    sign("sha256", Buffer.from(`cms-package-v1|${kind}|${slug}|${version}|${createHash("sha256").update(text).digest("hex")}`), { key: k.privateKey, dsaEncoding: "ieee-p1363" }).toString("base64");
-  const [primary, backup, fresh, thief] = [pair(), pair(), pair(), pair()], keys = { primary: b64(primary), backup: b64(backup) };
-  const it = item("1.25.0", payload), withSig = (k: ReturnType<typeof pair>) => ({ ...it, releaseSignature: by(k, "core", "ecomweb", "1.25.0", it.payload) });
-  assert.equal(verifyItem(pem, it, keys), null);
-  assert.equal(verifyItem(pem, withSig(thief), keys), null);
-  assert.ok(verifyItem(pem, withSig(primary), keys));
-  const said = (signer: ReturnType<typeof pair>) => ({ serial: 1, key: b64(fresh), signature: by(signer, "release-key", "primary", "1", b64(fresh)) });
-  assert.deepEqual(currentKeys(keys, said(thief)), keys);
-  const moved = currentKeys(keys, said(backup));
-  assert.ok(verifyItem(pem, withSig(fresh), moved));
-  assert.equal(verifyItem(pem, withSig(primary), moved), null);
+test("khoá phát hành: chữ ký của Store không đủ; danh sách khoá mới phải do khoá đang tin ký, passkey trong đó ký được", () => {
+  type Pair = { publicKey: ReturnType<typeof generateKeyPairSync>["publicKey"]; privateKey: ReturnType<typeof generateKeyPairSync>["privateKey"] };
+  const pair = (): Pair => generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const b64 = (k: Pair) => (k.publicKey as any).export({ type: "spki", format: "der" }).toString("base64") as string;
+  const by = (k: Pair, kind: string, slug: string, version: string, text: string) =>
+    sign("sha256", Buffer.from(`cms-package-v1|${kind}|${slug}|${version}|${sha256(text)}`), { key: k.privateKey, dsaEncoding: "ieee-p1363" } as any).toString("base64");
+  const touch = (k: Pair, version: string, text: string) => {
+    const auth = Buffer.concat([createHash("sha256").update("store.test").digest(), Buffer.from([5, 0, 0, 0, 1])]);
+    const client = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge: challengeOf(sha256(`ecomweb-item-v1\ncore\necomweb\n${version}\n${sha256(text)}`)), origin: "https://store.test" }));
+    const sig = sign("sha256", Buffer.concat([auth, createHash("sha256").update(client).digest()]), k.privateKey as any);
+    return ["pk1", keyId(b64(k)), ...[auth, client, sig].map((v) => v.toString("base64url")), ""].join(".");
+  };
+  const [primary, backup, phone, thief] = [pair(), pair(), pair(), pair()];
+  const start = pinned(`primary=${b64(primary)}\nbackup=${b64(backup)}\n`), it = item("1.25.0", payload);
+  const signedBy = (signature: string) => ({ ...it, releaseSignature: signature }), file = (k: Pair) => signedBy(by(k, "core", "ecomweb", "1.25.0", it.payload));
+  assert.equal(verifyItem(pem, it, start), null);
+  assert.equal(verifyItem(pem, file(thief), start), null);
+  assert.ok(verifyItem(pem, file(primary), start));
+  const text = composeList(start, ["https://store.test"], [{ scope: "all", rp: "", key: b64(backup) }, { scope: "all", rp: "store.test", key: b64(phone) }]);
+  const list = (signer: Pair) => [{ text, signature: by(signer, "release-keys", "list", "1", text) }], byPhone = signedBy(touch(phone, "1.25.0", it.payload));
+  assert.equal(follow(start, list(thief)), start);
+  assert.equal(verifyItem(pem, byPhone, start), null);
+  const moved = follow(start, list(backup));
+  assert.ok(verifyItem(pem, byPhone, moved));
+  assert.equal(verifyItem(pem, file(primary), moved), null);
 });
 
 // @ts-expect-error — mã nguồn CLI là .mjs không có .d.ts
