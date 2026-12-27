@@ -775,7 +775,7 @@ pageLinkWithQuery(basePath: string, page: number, query?: Record<string, string>
 
 #### `pluginFetch`
 
-Gọi endpoint public của plugin khi render trên server: pluginFetch("ecomcx-seo", "/sitemap/news"). Cache theo tag "cms" (+ tags) như dữ liệu khác của CMS; noStore để luôn lấy mới. asUser: gửi kèm phiên của người đang xem (endpoint nhận ICurrentUser) — luôn không cache: pluginFetch("shop", "/cart", { asUser: true }).
+Gọi endpoint public của plugin khi render trên server: pluginFetch("ecomcx-seo", "/sitemap/news"). Cache theo tag "cms" và "plugin:{slug}" (+ tags) như dữ liệu khác của CMS; noStore để luôn lấy mới. CMS ≥ 1.60 tự làm mới "plugin:{slug}" khi quản trị viên đổi dữ liệu của plugin. asUser: gửi kèm phiên của người đang xem (endpoint nhận ICurrentUser) — luôn không cache: pluginFetch("shop", "/cart", { asUser: true }).
 
 ```ts
 pluginFetch<T>(slug: string, path: string, opts?: FetchOptions): Promise<T>
