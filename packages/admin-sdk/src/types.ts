@@ -494,9 +494,14 @@ export interface PostRowAction {
 }
 
 /** Danh sách có thể thêm cột, nút trên dòng và thao tác hàng loạt. */
+// Không dùng `string`: nó nuốt các tên riêng bên dưới, mã cũ mất kiểu của `ids`.
+export type AdminPageKey =
+  | `${string}.${string}` | `${string}:${string}`
+  | "admin" | "ai" | "builder" | "customize" | "dashboard" | "onboarding" | "roles" | "site-tasks" | "studio" | "styles" | "ui-kit" | "widgets";
+
 export type AdminListName =
-  /** CMS > 1.63: khoá trang bất kỳ có bảng, vd "content.list:post" (bảng phụ: "{page}.table:{id}"). */
-  | (string & {})
+  /** CMS > 1.63: khoá trang có bảng, vd "content.list:post" (bảng phụ: "{page}.table:{id}"). */
+  | AdminPageKey
   /** Dòng người dùng từ API, có id, userName, displayName và roles. */
   | "users"
   /** Dòng bình luận từ API, có id, postId, authorName, content và status. */
@@ -598,7 +603,7 @@ interface ListBulkActionOptions {
 
 /** Thao tác hàng loạt nhận khóa thật của các dòng được chọn. */
 export type ListBulkAction = ListBulkActionOptions & (
-  | { list: string & {}; run(ids: Array<string | number>): Promise<void | string> }
+  | { list: AdminPageKey; run(ids: Array<string | number>): Promise<void | string> }
   | { list: "users" | "comments" | "media" | "menus" | "forms" | "audit" | "builds"; run(ids: number[]): Promise<void | string> }
   | { list: "plugins" | "themes"; run(ids: string[]): Promise<void | string> }
   | { list: "store"; run(ids: string[], context: { kind: "plugin" | "theme" }): Promise<void | string> }
