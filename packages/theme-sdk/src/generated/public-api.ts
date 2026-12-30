@@ -1377,6 +1377,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             kind: string;
+            megaPart?: string;
+            megaWidth?: string;
             /** @description Meta của plugin (CMS ≥ 1.35.0), vd icon, mega menu — không gồm khoá "_…". */
             meta: components["schemas"]["JsonObject"];
             /** Format: int64 */
@@ -1513,8 +1515,14 @@ export interface components {
             totalPages?: number;
         };
         PublicTemplates: {
+            customizedTemplates?: string[];
             parts: {
                 [key: string]: unknown;
+            };
+            places: {
+                [key: string]: {
+                    [key: string]: string;
+                };
             };
             templates: {
                 [key: string]: unknown;
