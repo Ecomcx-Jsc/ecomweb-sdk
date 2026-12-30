@@ -1,9 +1,12 @@
 import { host } from "./host";
-import type { AdminPage, AskOptions, DashboardWidget, Density, MetaBox, TableSettings, UiKit } from "./types";
+import type { AdminBrand, AdminPage, AskOptions, DashboardWidget, Density, ItemSlots, MetaBox, TableSettings, UiKit, ViewRule } from "./types";
 
 export * from "./types";
 
 export const registerPage = (page: AdminPage) => host().registerPage(page);
+/** Trả hàm huỷ đăng ký. CMS cũ trả hàm rỗng. */
+export const registerViewRule = (rule: ViewRule): (() => void) => host().registerViewRule?.(rule) ?? (() => {});
+export const registerBrand = (brand: AdminBrand): (() => void) => host().registerBrand?.(brand) ?? (() => {});
 export const registerMetaBox = (box: MetaBox) => host().registerMetaBox(box);
 /** Sidebar riêng trong trình soạn bài, kèm nút trên thanh hành động (CMS cũ chưa hỗ trợ thì bỏ qua). */
 export const registerEditorSidebar = (s: import("./types").EditorSidebar) => host().registerEditorSidebar?.(s);
@@ -269,7 +272,8 @@ export const Textarea = ui("Textarea");
 export const Select = ui("Select");
 export const Checkbox = ui("Checkbox");
 export const Field = ui("Field");
-export const Card = ui("Card");
+// ViewGroup đọc viewKind trên thành phần con trước khi hàm bọc gọi host.
+export const Card = Object.assign(ui("Card"), { viewKind: "card" as const });
 export const PageHeader = ui("PageHeader");
 export const Table = ui("Table");
 export const Badge = ui("Badge");
@@ -281,6 +285,7 @@ export const Switch = ui("Switch");
 export const IconButton = ui("IconButton");
 /** Icon AI chuẩn: `<Button icon={<AiIcon />}>` (CMS < 1.26.11: không vẽ gì). */
 export const AiIcon = ui("AiIcon", () => null);
+export const AiFix = ui("AiFix", () => null);
 /** Xem trước và áp dụng một bộ thay đổi AI: `<ChangesetReview id={cs.id} onDone={...} />` (CMS cũ: không vẽ gì). */
 export const ChangesetReview = ui("ChangesetReview", () => null);
 /** Ô giữ chỗ trong `edit` của khối (CMS ≥ 1.31; CMS cũ: không vẽ gì): thả media, gõ chữ có gợi ý, dán link, chọn từ danh sách, "+ Thêm khối". */
@@ -289,7 +294,10 @@ export const TextPlaceholder = ui("TextPlaceholder", () => null);
 export const LinkPlaceholder = ui("LinkPlaceholder", () => null);
 export const PickPlaceholder = ui("PickPlaceholder", () => null);
 export const AddBlockButton = ui("AddBlockButton", () => null);
-export const Section = ui("Section");
+export const Section = Object.assign(ui("Section"), { viewKind: "section" as const });
+export const ViewGroup = ui("ViewGroup", (p) => h(host().React.Fragment, null, p.children));
+export const useItemSlots = (): ItemSlots => host().ui.useItemSlots?.() ??
+  Object.assign(() => ({ before: null, actions: null, after: null }), { enabled: false });
 export const Tabs = ui("Tabs");
 /** Dùng cùng `Tabs panel={panel}` khi muốn tiện ích khác thêm thẻ (CMS > 1.63; CMS cũ: không có thẻ thêm). */
 export const useTabPanel = (slotId: string | undefined, value: string) =>
@@ -302,9 +310,9 @@ export const Fill = ui("Fill");
 
 // ----- UI kit v2 (xem trang /ui-kit trong admin) -----
 export const Dialog = ui("Dialog", (p) => h(host().ui.Modal, p));
-export const Drawer = ui("Drawer", (p) => h(host().ui.Modal, p));
+export const Drawer = Object.assign(ui("Drawer", (p) => h(host().ui.Modal, p)), { viewKind: "drawer" as const });
 export const Popover = ui("Popover");
-export const DropdownMenu = ui("DropdownMenu");
+export const DropdownMenu = Object.assign(ui("DropdownMenu"), { viewKind: "dropdown" as const });
 export const MenuItem = ui("MenuItem");
 export const MenuSeparator = ui("MenuSeparator", () => null);
 export const MenuLabel = ui("MenuLabel");
@@ -402,7 +410,12 @@ export const Avatar = ui("Avatar", fbAvatar);
 export const AvatarGroup = ui("AvatarGroup", (p) => h("div", { role: "group", style: { display: "flex", gap: 4 } }, ...p.items.slice(0, p.max ?? 4).map((a: any, i: number) => h(Avatar as any, { key: i, ...a, size: p.size })), p.items.length > (p.max ?? 4) ? h("span", null, `+${p.items.length - (p.max ?? 4)}`) : null));
 export const Breadcrumb = ui("Breadcrumb", (p) => h("nav", { "aria-label": "Breadcrumb" }, h("ol", { style: { display: "flex", gap: 6, listStyle: "none", padding: 0, margin: 0, flexWrap: "wrap" } },
   ...p.items.map((it: any, i: number) => h("li", { key: i }, i === p.items.length - 1 ? h("span", { "aria-current": "page" }, it.label) : it.href ? h("a", { href: it.href, onClick: it.onClick ? (e: any) => { e.preventDefault(); it.onClick(); } : undefined }, it.label) : h("span", null, it.label), i < p.items.length - 1 ? " / " : null)))));
-export const Accordion = ui("Accordion", (p) => h("div", { className: p.className }, ...p.items.map((it: any) => h("details", { key: it.value, open: (p.value ?? p.defaultValue ?? []).includes(it.value) }, h("summary", null, it.title), h("div", null, it.content)))));
+export const Accordion = Object.assign(
+  ui("Accordion", (p) => h("div", { className: p.className }, ...p.items.map((it: any) =>
+    h("details", { key: it.value, open: (p.value ?? p.defaultValue ?? []).includes(it.value) },
+      h("summary", null, it.title), h("div", null, it.content))))),
+  { viewKind: "accordion" as const },
+);
 export const Steps = ui("Steps", (p) => h("ol", { style: { display: "flex", gap: 12, listStyle: "none", padding: 0, flexWrap: "wrap" } }, ...p.items.map((it: any, i: number) => h("li", { key: i, "aria-current": i === p.current ? "step" : undefined, style: { fontWeight: i === p.current ? 600 : 400 } }, `${i + 1}. `, it.title))));
 export const Divider = ui("Divider", (p) => (p.orientation === "vertical" ? h("span", { role: "separator", "aria-orientation": "vertical", style: { display: "inline-block", width: 1, height: 16, background: "var(--app-border, #ddd)", margin: "0 4px" } }) : h("hr", { className: p.className })));
 export const CopyButton = ui("CopyButton", (p) => h(host().ui.Button, { onClick: () => navigator.clipboard?.writeText(p.value), "aria-label": "Copy" }, p.label ?? "Copy"));

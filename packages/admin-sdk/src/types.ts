@@ -135,6 +135,41 @@ export interface ObjectMetaBoxesProps extends ObjectMetaBoxProps {
   className?: string;
 }
 
+export interface ViewRule {
+  target: string;
+  priority?: number;
+  hide?: boolean;
+  before?: string;
+  after?: string;
+  replace?: ComponentType<{ original: ReactNode; children: ReactNode; target: string }>;
+}
+
+export type BrandVisual = string | ComponentType<{ className: string; dark: boolean; collapsed: boolean }>;
+export type BrandIcon = ComponentType<{ className: string; "aria-hidden"?: boolean }>;
+export type AssistantState = "idle" | "thinking" | "writing" | "review" | "done" | "error" | "sleep";
+
+export interface AssistantProps {
+  state: AssistantState;
+  dark: boolean;
+  reducedMotion: boolean;
+  className: string;
+}
+
+export interface AdminBrand {
+  assistant?: ComponentType<AssistantProps>;
+  priority?: number;
+  logo?: BrandVisual;
+  colors?: Partial<Record<"accent" | "brand" | "sidebar" | "solid", string>>;
+  sidebarBackground?: BrandVisual;
+  icons?: Record<string, BrandIcon>;
+}
+
+export interface AiFixProps {
+  prompt: string;
+  target: { type: string; id: string | number };
+  capability?: string;
+}
+
 export interface MetaBox {
   /** Quyền cần có để thấy phần này (một quyền, hoặc danh sách — có BẤT KỲ quyền nào là đủ). Thiếu quyền thì lõi tự ẩn; CMS cũ bỏ qua khoá này. */
   capability?: string | string[];
@@ -146,6 +181,9 @@ export interface MetaBox {
    *  như edit_form_after_title; CMS cũ hơn bỏ qua hộp này). */
   context?: "main" | "side" | "after_title";
   priority?: number;
+  /** Mốc trong cùng cột, dùng mã ngắn hoặc tên đầy đủ. before: "top" đặt hộp đầu cột. */
+  before?: string;
+  after?: string;
   /** CMS ≥ 1.48: không bọc khung + tiêu đề của CMS — component tự vẽ các hộp thu gọn của mình (vd mỗi nhóm trường một hộp). CMS cũ vẫn bọc khung. */
   frameless?: boolean;
   component: ComponentType<MetaBoxProps>;
@@ -311,13 +349,102 @@ export interface AskOptions { title?: ReactNode; confirmLabel?: string; cancelLa
  */
 export interface FormSettingsSlotProps { form: string; value: Record<string, unknown>; set(next: Record<string, unknown>): void }
 
+export type SlotKind = "card" | "modal" | "table" | "tabs" | "item" | "section" | "accordion" | "drawer" | "dropdown" | "context";
+
+/** Dữ liệu của từng mục tại "{page}.item.before", ".actions" và ".after". */
+export interface ItemSlotProps<T = unknown> {
+  item: T;
+}
+
+export interface ItemSlots {
+  enabled: boolean;
+  (item: unknown): { before: ReactNode; actions: ReactNode; after: ReactNode };
+}
+
+interface EditorMedia {
+  id: number;
+  url: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  width?: number | null;
+  height?: number | null;
+  alt: string;
+  caption: string;
+  title?: string;
+  sizes: Record<string, { url: string; width: number; height: number; webpUrl?: string | null }>;
+  webpUrl?: string | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  folderId?: number | null;
+  uploadedBy?: number | null;
+  edited?: boolean;
+  createdAt: string;
+  trashedAt?: string | null;
+  private?: boolean;
+  posterUrl?: string | null;
+  duration?: number | null;
+  processing?: "pending" | "processing" | "failed" | null;
+  processingError?: string | null;
+  videoAction?: "compressed" | "converted" | "remuxed" | "kept" | "unchanged" | null;
+  originalSize?: number | null;
+}
+
+/** Thanh trạng thái dưới khung soạn. Khi tạo bài mới, post có thể chưa có. */
+export interface PostStatusbarProps {
+  type: string;
+  post: (Pick<PostListRow, "id" | "type" | "title" | "slug" | "status" | "locale" | "link"> & {
+    translationGroup: string;
+    translations: Array<{ locale: string; id: number; title: string; status: string; link: string }>;
+    content?: any;
+    excerpt: string;
+    authorId?: number | null;
+    author?: { id: number; name: string; slug: string } | null;
+    parentId?: number | null;
+    menuOrder: number;
+    template?: string | null;
+    featuredMedia?: EditorMedia | null;
+    commentStatus: string;
+    commentCount: number;
+    sticky?: boolean;
+    password?: string | null;
+    publishedAt?: string | null;
+    createdAt: string;
+    updatedAt: string;
+    meta: Record<string, any>;
+    terms: Record<string, Array<{
+      id: number; taxonomy: string; name: string; slug: string; locale: string; translationGroup: string;
+      description: string; parentId?: number | null; count: number; link: string; meta: Record<string, any>;
+    }>>;
+    extra: Record<string, any>;
+  }) | undefined;
+  draft: {
+    locale: string;
+    title: string;
+    slug: string;
+    excerpt: string;
+    status: string;
+    publishedAt: string | null;
+    parentId: number | null;
+    menuOrder: number;
+    template: string;
+    commentStatus: string;
+    sticky: boolean;
+    password: string;
+    featuredMedia: EditorMedia | null;
+    meta: Record<string, any>;
+    terms: Record<string, number[]>;
+  };
+}
+
 export interface AdminSlotItem {
   id?: string;
+  /** Ví dụ "post.statusbar" (PostStatusbarProps) hoặc "plugins.item.after" (ItemSlotProps). */
   slot: string;
   component: ComponentType<any>;
   priority?: number;
   postTypes?: string[];
-  /** Chữ trên thẻ, bắt buộc với slot "{page}.tabs:{id}" (CMS > 1.63). */
+  /** Bắt buộc cùng id với slot "{page}.tabs:{id}" và "{page}.accordion:{id}". */
   title?: string;
 }
 
@@ -675,6 +802,7 @@ export interface UiKit {
   IconButton: ComponentType<{ label: string; active?: boolean; size?: "sm" | "md" | "lg"; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>>;
   /** Icon AI chuẩn của Ecomweb (SVG, cỡ mặc định size-4) — dùng cho mọi nút AI thay vì emoji (CMS ≥ 1.26.11). */
   AiIcon?: ComponentType<{ className?: string }>;
+  AiFix?: ComponentType<AiFixProps>;
   /** Xem trước / áp dụng (một phần) / từ chối / hoàn tác một bộ thay đổi AI đề xuất (CMS có AI › Thay đổi). */
   ChangesetReview?: ComponentType<{ id: number; onDone?: () => void }>;
   /**
@@ -687,7 +815,9 @@ export interface UiKit {
   PickPlaceholder?: ComponentType<{ label: string; options: UiOption[]; value?: string | null; onChange(v: string): void; title?: ReactNode; createLabel?: string; onCreate?(): void; hint?: ReactNode; className?: string }>;
   /** Nút "+ Thêm khối" giữa khối chứa (mở trình chèn tại chỗ). */
   AddBlockButton?: ComponentType<{ label?: string; className?: string }>;
-  Section: ComponentType<{ title: ReactNode; children: ReactNode; defaultOpen?: boolean; actions?: ReactNode }>;
+  Section: ComponentType<{ slotId?: string; title: ReactNode; children: ReactNode; defaultOpen?: boolean; actions?: ReactNode }>;
+  ViewGroup?: ComponentType<{ kind?: SlotKind; children: ReactNode }>;
+  useItemSlots?: () => ItemSlots;
   /** CMS mới: `variant` line · pills; mục có `icon`, `disabled`; phím ←/→/Home/End bỏ qua tab khoá. */
   Tabs: ComponentType<{ slotId?: string; panel?: TabPanel; value: string; onChange(v: string): void; items: Array<{ value: string; label: ReactNode; count?: number; icon?: ReactNode; disabled?: boolean }>; variant?: "line" | "pills" }>;
   /** Trạng thái thẻ do tiện ích thêm vào một nhóm thẻ (CMS > 1.63). */
@@ -701,12 +831,12 @@ export interface UiKit {
   // ----- UI kit v2 -----
   Dialog?: UiKit["Modal"];
   /** Ngăn trượt từ `side` (right · left · top · bottom); cỡ `size` sm · md · lg · xl · full hoặc `width`; `mobileSheet`: dưới 640px thành tấm trượt từ dưới lên. CMS mới (CMS cũ chỉ left / right + `width`). */
-  Drawer?: ComponentType<{ open: boolean; title: ReactNode; onClose(): void; children: ReactNode; footer?: ReactNode; width?: number; size?: "sm" | "md" | "lg" | "xl" | "full"; side?: "left" | "right" | "top" | "bottom"; mobileSheet?: boolean; description?: ReactNode }>;
+  Drawer?: ComponentType<{ slotId?: string; open: boolean; title: ReactNode; onClose(): void; children: ReactNode; footer?: ReactNode; width?: number; size?: "sm" | "md" | "lg" | "xl" | "full"; side?: "left" | "right" | "top" | "bottom"; mobileSheet?: boolean; description?: ReactNode }>;
   /** Bọc một nút: bấm thì hiện hộp nhỏ xác nhận ngay cạnh nút. `onConfirm` trả Promise thì nút Xác nhận bận tới khi xong rồi mới đóng. CMS cũ: dùng hộp thoại `confirm` thay thế. */
   Popconfirm?: ComponentType<{ title: ReactNode; description?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean; onConfirm(): void | Promise<unknown>; onCancel?(): void; children: React.ReactElement; placement?: "top" | "bottom" | "left" | "right"; labels?: Partial<UiLabels> }>;
   Popover?: ComponentType<{ trigger: (p: { open: boolean; toggle(): void }) => ReactNode; children: (close: () => void) => ReactNode; align?: "start" | "end"; className?: string; placement?: Placement }>;
   /** Menu thả xuống chuẩn bàn phím: `trigger` là một phần tử (Button/IconButton). */
-  DropdownMenu?: ComponentType<{ trigger: React.ReactElement; children: ReactNode; align?: "start" | "end"; className?: string; placement?: Placement }>;
+  DropdownMenu?: ComponentType<{ slotId?: string; trigger: React.ReactElement; children: ReactNode; align?: "start" | "end"; className?: string; placement?: Placement }>;
   MenuItem?: ComponentType<{ icon?: ReactNode; children: ReactNode; onClick?(): void; danger?: boolean; shortcut?: ReactNode; disabled?: boolean; keepOpen?: boolean }>;
   MenuSeparator?: ComponentType<{}>;
   MenuLabel?: ComponentType<{ children: ReactNode }>;
@@ -720,7 +850,7 @@ export interface UiKit {
   /** Menu con: mục có mũi tên mở menu thứ hai bên cạnh (→ / Enter mở, ← / Esc đóng, rê chuột cũng mở); lồng được nhiều cấp. CMS cũ: các mục con hiện liền ngay trong menu cha. */
   MenuSub?: ComponentType<{ label: ReactNode; icon?: ReactNode; children: ReactNode; disabled?: boolean }>;
   /** Menu chuột phải: bọc vùng cần menu; bấm phải, giữ ~0,5 giây trên cảm ứng, hoặc phím Menu / Shift+F10. CMS cũ: chỉ hiện nội dung bên trong, không có menu. */
-  ContextMenu?: ComponentType<{ menu: ReactNode; children: ReactNode; disabled?: boolean; className?: string }>;
+  ContextMenu?: ComponentType<{ slotId?: string; menu: ReactNode; children: ReactNode; disabled?: boolean; className?: string }>;
   /** Chú thích khi rê chuột / focus bàn phím; con phải nhận focus được. */
   Tooltip?: ComponentType<{ content: ReactNode; children: React.ReactElement; placement?: Placement; delay?: number }>;
   Skeleton?: ComponentType<{ className?: string; circle?: boolean }>;
@@ -772,7 +902,7 @@ export interface UiKit {
   /** Đường dẫn trang; mục cuối là trang hiện tại; quá `maxItems` (mặc định 5) thì mục giữa gộp vào nút "…". CMS mới. */
   Breadcrumb?: ComponentType<{ items: BreadcrumbItem[]; maxItems?: number; labels?: Partial<UiLabels> }>;
   /** Các mục gập / mở: `type` single (mặc định) · multiple; `value` / `defaultValue` luôn là mảng; ↑ ↓ Home End giữa các tiêu đề. CMS cũ: `<details>`. */
-  Accordion?: ComponentType<{ items: AccordionItem[]; type?: "single" | "multiple"; value?: string[]; defaultValue?: string[]; onValueChange?(v: string[]): void; collapsible?: boolean; className?: string }>;
+  Accordion?: ComponentType<{ slotId?: string; items: AccordionItem[]; type?: "single" | "multiple"; value?: string[]; defaultValue?: string[]; onValueChange?(v: string[]): void; collapsible?: boolean; className?: string }>;
   /** Các bước của quy trình; `current` (từ 0); `onChange` biến bước đã qua thành nút quay lại; khung < 512px tự xếp dọc. CMS mới. */
   Steps?: ComponentType<{ items: StepItem[]; current: number; onChange?(i: number): void; orientation?: "horizontal" | "vertical" }>;
   /** Đường kẻ phân cách, có thể kèm chữ ở giữa; `orientation="vertical"` cho thanh công cụ. */
@@ -957,6 +1087,8 @@ export interface CmsAdmin {
   ui: UiKit;
   hooks: AdminHookRegistry;
   registerPage(page: AdminPage): void;
+  registerViewRule?(rule: ViewRule): () => void;
+  registerBrand?(brand: AdminBrand): () => void;
   /** Thêm nút vào thanh công cụ của `RichTextEditor` (CMS ≥ 1.41). Trả hàm gỡ. */
   registerRichTextButton?(button: RichTextButton): () => void;
   registerMetaBox(box: MetaBox): void;

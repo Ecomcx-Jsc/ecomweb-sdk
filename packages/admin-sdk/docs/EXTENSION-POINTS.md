@@ -41,6 +41,7 @@ registerSlot({ id: "vi-du/ghi-chu", slot: "dashboard.before", component: GhiChu 
 | --- | --- |
 | `post.header.actions` | Đầu trình soạn. Nhận `{ post, type, draft, saving }`. |
 | `post.editor.before`, `post.editor.after`, `post.sidebar.end` | Trước hoặc sau vùng soạn và cuối cột bên. Nhận `{ post, type, draft }`. |
+| `post.statusbar` | Thanh trạng thái dưới khung soạn. Nhận `{ post, type, draft }`. Khi tạo bài mới, `post` có thể chưa có. |
 | `post.editor.tab` | Thẻ ở cột trái trình soạn (CMS sau 1.58). Nhận `{ post, type, draft }`. Đăng ký với `id` và `title`. |
 | `post_list.actions` | Đầu danh sách nội dung. Nhận `{ type }`. |
 | `content.list.tabs`, `comments.tabs` | Bên phải hàng thẻ trạng thái (CMS sau 1.58). Nhận `{ type, status, setStatus }`; bình luận không có `type`. |
@@ -118,7 +119,7 @@ Nút không dùng được thì **ẩn**, không để bấm rồi báo "Bạn k
 - **Đối tượng có chủ** ("của mình / của người khác"): `<Can cap="edit_orders" owner={order.ownerId} othersCap="edit_others_orders">` hoặc `canOwn(cap, ownerId, othersCap)`.
 - **Điều kiện trong code:** `useCan(cap | cap[], "any" | "all")`, `canAny`, `canAll`, `can`.
 
-## Chỗ chèn trong thẻ, bảng, tab và hộp thoại (CMS > 1.63)
+## Chỗ chèn trong thành phần (CMS > 1.63)
 
 `{page}` là khoá trang ở bảng trên, `{id}` là `slotId` cố định của thành phần.
 
@@ -127,6 +128,11 @@ Nút không dùng được thì **ẩn**, không để bấm rồi báo "Bạn k
 | `{page}.card:{id}.before`, `.after`, `.actions`, `.footer` | Quanh thẻ, cạnh nút đầu thẻ, cuối thẻ | `{ path, params }` |
 | `{page}.table.before`, `.after` | Trên và dưới bảng | `{ path, params }` |
 | `{page}.table.row.after` | Dưới từng dòng | `{ row }` |
+| `{page}.item.before`, `.actions`, `.after` | Trước, cạnh nút thao tác và sau từng mục | `{ item }` |
+| `{page}.section:{id}.before`, `.after`, `.actions`, `.footer` | Quanh mục gập, cạnh tiêu đề và cuối nội dung | `{ path, params }` |
+| `{page}.accordion:{id}` | Thêm mục gập (cần `id` và `title`) | `{ path, params }` |
+| `{page}.dropdown:{id}`, `{page}.context:{id}` | Thêm mục menu bằng `MenuItem` | `{ path, params }` |
+| `{page}.drawer:{id}.body.after`, `.footer` | Cuối nội dung và chân ngăn kéo | `{ path, params }` |
 | `{page}.modal:{id}.body.after`, `.footer` | Trong hộp thoại | `{ path, params }` |
 | `{page}.tabs:{id}` | Thêm một thẻ (cần `id` và `title`) | `{ path, params }` |
 
@@ -135,3 +141,74 @@ Nút không dùng được thì **ẩn**, không để bấm rồi báo "Bạn k
 ```tsx
 registerSlot({ id: "vi-du/duoi-dong", slot: "content.list:post.table.row.after", component: ({ row }) => <small>#{row.id}</small> });
 ```
+
+Đặt `slotId` cố định cho `Section`, `Accordion`, `DropdownMenu`, `ContextMenu` và `Drawer`. Ví dụ `<Section slotId="summary" title="Tóm tắt">…</Section>` trên trang tiện ích mở vị trí `plugin.page.section:summary.actions`.
+
+## Từng mục trong danh sách và trình soạn
+
+Các vị trí `{page}.item.*` có trên `plugins`, `themes`, `store`, `media` (lưới), `menus` (cây) và `widgets` (khối bên). Với danh sách tự dựng, gọi `useItemSlots()` một lần trong thành phần danh sách. Hàm trả về có cờ `enabled` và nhận từng mục để lấy ba vị trí.
+
+```tsx
+import { registerSlot, useItemSlots, type ItemSlotProps, type PostStatusbarProps } from "@ecomcx/ecomweb-admin-sdk";
+
+registerSlot({
+  id: "vi-du/phien-ban", slot: "plugins.item.after",
+  component: ({ item }: ItemSlotProps<{ version: string }>) => <small>{item.version}</small>,
+});
+registerSlot({
+  id: "vi-du/tieu-de", slot: "post.statusbar",
+  component: ({ draft }: PostStatusbarProps) => <small>{draft.title.length} ký tự trong tiêu đề</small>,
+});
+
+function Row({ item }: ItemSlotProps<{ name: string }>) {
+  const slots = useItemSlots();
+  const { before, actions, after } = slots(item);
+  return <div>{before}<strong>{item.name}</strong>{actions}{after}</div>;
+}
+```
+
+Với hộp meta, `before` hoặc `after` nhận mã ngắn hoặc tên đầy đủ của mục cùng cột. Dùng `before: "top"` để đặt đầu cột. Thứ tự người dùng đã lưu được ưu tiên.
+
+```tsx
+import { registerMetaBox } from "@ecomcx/ecomweb-admin-sdk";
+registerMetaBox({
+  id: "vi-du/tom-tat", title: "Tóm tắt", context: "side", after: "excerpt",
+  component: ({ post }) => <p>{post.title}</p>,
+});
+```
+
+## Hiển thị và thương hiệu
+
+Với nhóm thẻ tự dựng, bọc các thẻ cùng cha trong `ViewGroup`. Dùng tên đầy đủ của vùng cho `target` và mốc `before` hoặc `after`. Quy tắc có thể ẩn vùng bằng `hide` hoặc thay nội dung bằng `replace`, nhận `{ original, children, target }`. Mỗi vùng dùng một quy tắc, ưu tiên số nhỏ hơn (mặc định 10).
+
+```tsx
+import { Card, ViewGroup, registerViewRule, registerBrand } from "@ecomcx/ecomweb-admin-sdk";
+
+const undoRule = registerViewRule({ target: "plugin.page.card:summary", before: "plugin.page.card:details" });
+const undoBrand = registerBrand({
+  logo: "/uploads/shop.png",
+  colors: { accent: "#136e62" },
+  assistant: ({ state, className }) => <span className={className}>{state}</span>,
+});
+
+function Panels() {
+  return <ViewGroup>
+    <Card slotId="details">Chi tiết</Card>
+    <Card slotId="summary">Tóm tắt</Card>
+  </ViewGroup>;
+}
+```
+
+Gọi `undoRule()` hoặc `undoBrand()` để huỷ đăng ký tương ứng. Trợ lý nhận thêm `dark` và `reducedMotion`. Các trạng thái gồm `idle`, `thinking`, `writing`, `review`, `done`, `error`, `sleep`.
+
+Nút `AiFix` mở cuộc trò chuyện mới cho đối tượng trong `target`. CMS kiểm tra quyền AI và quyền bổ sung trong `capability` nếu có.
+
+```tsx
+import { AiFix } from "@ecomcx/ecomweb-admin-sdk";
+function KeywordFix({ row }: { row: { type: string; id: number } }) {
+  return <AiFix prompt="Đề xuất từ khoá chính cho bài này." target={{ type: row.type, id: row.id }}
+    capability="content.posts.edit" />;
+}
+```
+
+Trên CMS cũ thiếu các API này, hai hàm đăng ký trả hàm huỷ rỗng, `ViewGroup` giữ nội dung con, `useItemSlots()` trả các vị trí rỗng với `enabled: false` và `AiFix` không hiện nút.
