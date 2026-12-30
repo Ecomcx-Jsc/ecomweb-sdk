@@ -291,6 +291,9 @@ export const PickPlaceholder = ui("PickPlaceholder", () => null);
 export const AddBlockButton = ui("AddBlockButton", () => null);
 export const Section = ui("Section");
 export const Tabs = ui("Tabs");
+/** Dùng cùng `Tabs panel={panel}` khi muốn tiện ích khác thêm thẻ (CMS > 1.63; CMS cũ: không có thẻ thêm). */
+export const useTabPanel = (slotId: string | undefined, value: string) =>
+  host().ui.useTabPanel?.(slotId, value) ?? { tabs: [], content: null, panelId: "", select: () => {} };
 export const MetaBoxes = ui("MetaBoxes");
 /** Plugin chủ vẽ chỗ cho hộp của plugin khác trong trang sửa đối tượng của mình (CMS < 1.18.0: không vẽ gì). */
 export const ObjectMetaBoxes = ui("ObjectMetaBoxes", () => null);

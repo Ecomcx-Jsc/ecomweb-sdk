@@ -117,3 +117,21 @@ Nút không dùng được thì **ẩn**, không để bấm rồi báo "Bạn k
 - **`<Can cap="delete_orders">…</Can>`** bọc nút / khối giao diện bên trong trang của plugin; `all` đòi đủ mọi quyền, `fallback` hiện khi thiếu quyền.
 - **Đối tượng có chủ** ("của mình / của người khác"): `<Can cap="edit_orders" owner={order.ownerId} othersCap="edit_others_orders">` hoặc `canOwn(cap, ownerId, othersCap)`.
 - **Điều kiện trong code:** `useCan(cap | cap[], "any" | "all")`, `canAny`, `canAll`, `can`.
+
+## Chỗ chèn trong thẻ, bảng, tab và hộp thoại (CMS > 1.63)
+
+`{page}` là khoá trang ở bảng trên, `{id}` là `slotId` cố định của thành phần.
+
+| Tên | Vị trí | Nhận |
+| --- | --- | --- |
+| `{page}.card:{id}.before`, `.after`, `.actions`, `.footer` | Quanh thẻ, cạnh nút đầu thẻ, cuối thẻ | `{ path, params }` |
+| `{page}.table.before`, `.after` | Trên và dưới bảng | `{ path, params }` |
+| `{page}.table.row.after` | Dưới từng dòng | `{ row }` |
+| `{page}.modal:{id}.body.after`, `.footer` | Trong hộp thoại | `{ path, params }` |
+| `{page}.tabs:{id}` | Thêm một thẻ (cần `id` và `title`) | `{ path, params }` |
+
+`registerListColumn`, `registerListRowAction`, `registerListBulkAction` nhận khoá trang làm `list`. Bảng phụ dùng `{page}.table:{id}`. Danh sách đủ mọi tên theo trang nằm ở `docs/slots.md` trong mã nguồn CMS.
+
+```tsx
+registerSlot({ id: "vi-du/duoi-dong", slot: "content.list:post.table.row.after", component: ({ row }) => <small>#{row.id}</small> });
+```

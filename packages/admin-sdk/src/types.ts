@@ -317,6 +317,8 @@ export interface AdminSlotItem {
   component: ComponentType<any>;
   priority?: number;
   postTypes?: string[];
+  /** Chữ trên thẻ, bắt buộc với slot "{page}.tabs:{id}" (CMS > 1.63). */
+  title?: string;
 }
 
 /** Cài đặt › Trang đăng nhập (chuỗi rỗng = mặc định của core). */
@@ -366,6 +368,8 @@ export interface PostRowAction {
 
 /** Danh sách có thể thêm cột, nút trên dòng và thao tác hàng loạt. */
 export type AdminListName =
+  /** CMS > 1.63: khoá trang bất kỳ có bảng, vd "content.list:post" (bảng phụ: "{page}.table:{id}"). */
+  | (string & {})
   /** Dòng người dùng từ API, có id, userName, displayName và roles. */
   | "users"
   /** Dòng bình luận từ API, có id, postId, authorName, content và status. */
@@ -426,6 +430,15 @@ export interface EditorPattern {
   content: unknown;
 }
 
+/** Kết quả của `useTabPanel`: truyền vào `Tabs panel` và hiện `content` thay nội dung gốc khi có. */
+export interface TabPanel {
+  tabs: unknown[];
+  active?: unknown;
+  content: ReactNode;
+  panelId: string;
+  select(id?: string): void;
+}
+
 /** Cột thêm vào một danh sách. Mỗi danh sách truyền một dòng theo AdminListName. */
 export interface ListColumn {
   list: AdminListName;
@@ -458,6 +471,7 @@ interface ListBulkActionOptions {
 
 /** Thao tác hàng loạt nhận khóa thật của các dòng được chọn. */
 export type ListBulkAction = ListBulkActionOptions & (
+  | { list: string & {}; run(ids: Array<string | number>): Promise<void | string> }
   | { list: "users" | "comments" | "media" | "menus" | "forms" | "audit" | "builds"; run(ids: number[]): Promise<void | string> }
   | { list: "plugins" | "themes"; run(ids: string[]): Promise<void | string> }
   | { list: "store"; run(ids: string[], context: { kind: "plugin" | "theme" }): Promise<void | string> }
@@ -619,10 +633,12 @@ export interface UiKit {
   /** Nhãn + chú thích/lỗi tự gắn vào ô nhập đầu tiên bên trong (trình đọc màn hình). */
   /** CMS mới: `required` (dấu * + aria-required), `optional` ("tuỳ chọn"), `layout="horizontal"` (nhãn bên trái khi khung ≥ 512px). */
   Field: ComponentType<{ label: ReactNode; help?: ReactNode; error?: ReactNode; children: ReactNode; className?: string; required?: boolean; optional?: boolean; layout?: "vertical" | "horizontal"; labels?: Partial<UiLabels> }>;
-  Card: ComponentType<{ title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean }>;
+  Card: ComponentType<{ /** Mã cố định để tiện ích khác chèn quanh thẻ (CMS > 1.63). */ slotId?: string; title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean }>;
   PageHeader: ComponentType<{ title: ReactNode; description?: ReactNode; actions?: ReactNode }>;
   /** Bảng. Sắp xếp: cột `sortable` + `sort`/`onSort`; ẩn cột + mật độ: lấy từ `useTableSettings`. */
   Table: ComponentType<{
+    /** Mã cố định cho bảng phụ trong một trang (CMS > 1.63). */
+    slotId?: string;
     columns: Column<any>[]; rows: any[]; rowKey?: (row: any) => string | number; empty?: ReactNode; loading?: boolean;
     selectable?: boolean; selected?: Set<string | number>; onSelect?(s: Set<string | number>): void; onRowClick?(row: any): void;
     sort?: SortState; onSort?(s: SortState): void; hiddenColumns?: string[]; density?: Density; ariaLabel?: string; labels?: Partial<UiLabels>;
@@ -649,7 +665,7 @@ export interface UiKit {
   Badge: ComponentType<{ tone?: "gray" | "green" | "yellow" | "red" | "blue" | "purple"; children: ReactNode; dot?: boolean; variant?: "soft" | "solid" | "outline"; size?: "sm" | "md" | "lg"; onRemove?(): void; labels?: Partial<UiLabels> }>;
   /** Hộp thoại (= Dialog): giữ focus bên trong, Esc / bấm ra ngoài để đóng, trả focus khi đóng. */
   /** Cỡ: `size` sm 400 · md 520 · lg 720 · xl 960 · full (kín màn hình) hoặc `width`; `fullscreenOnMobile` kín màn hình trên điện thoại. CMS mới. */
-  Modal: ComponentType<{ open: boolean; title: ReactNode; onClose(): void; children: ReactNode; footer?: ReactNode; width?: number; size?: "sm" | "md" | "lg" | "xl" | "full"; fullscreenOnMobile?: boolean; description?: ReactNode; dismissOnBackdrop?: boolean }>;
+  Modal: ComponentType<{ slotId?: string; open: boolean; title: ReactNode; onClose(): void; children: ReactNode; footer?: ReactNode; width?: number; size?: "sm" | "md" | "lg" | "xl" | "full"; fullscreenOnMobile?: boolean; description?: ReactNode; dismissOnBackdrop?: boolean }>;
   Spinner: ComponentType<{ className?: string }>;
   EmptyState: ComponentType<{ title: ReactNode; description?: ReactNode; action?: ReactNode; icon?: ReactNode }>;
   MediaPicker: ComponentType<{ value?: { id: number; url: string } | null; onChange(value: { id: number; url: string } | null): void; accept?: string }>;
@@ -673,7 +689,9 @@ export interface UiKit {
   AddBlockButton?: ComponentType<{ label?: string; className?: string }>;
   Section: ComponentType<{ title: ReactNode; children: ReactNode; defaultOpen?: boolean; actions?: ReactNode }>;
   /** CMS mới: `variant` line · pills; mục có `icon`, `disabled`; phím ←/→/Home/End bỏ qua tab khoá. */
-  Tabs: ComponentType<{ value: string; onChange(v: string): void; items: Array<{ value: string; label: ReactNode; count?: number; icon?: ReactNode; disabled?: boolean }>; variant?: "line" | "pills" }>;
+  Tabs: ComponentType<{ slotId?: string; panel?: TabPanel; value: string; onChange(v: string): void; items: Array<{ value: string; label: ReactNode; count?: number; icon?: ReactNode; disabled?: boolean }>; variant?: "line" | "pills" }>;
+  /** Trạng thái thẻ do tiện ích thêm vào một nhóm thẻ (CMS > 1.63). */
+  useTabPanel?: (slotId: string | undefined, value: string) => TabPanel;
   MetaBoxes: ComponentType<MetaBoxesProps>;
   /** Hộp của plugin khác cho đối tượng trong bảng riêng (CMS ≥ 1.18.0). */
   ObjectMetaBoxes?: ComponentType<ObjectMetaBoxesProps>;
@@ -802,6 +820,7 @@ export interface UiKit {
   useUnsavedGuard?: (dirty: boolean) => void;
   /** Danh sách quản trị đầy đủ: tab, tìm, bộ lọc, chọn nhiều + thao tác hàng loạt, bảng, phân trang, trạng thái rỗng. */
   ResourceList?: ComponentType<{
+    slotId?: string;
     columns: any[]; rows: any[]; rowKey: (r: any) => string | number; loading?: boolean;
     tabs?: Array<{ value: string; label: ReactNode; count?: number }>; tab?: string; onTab?(v: string): void;
     search?: { value: string; onChange(v: string): void; placeholder?: string }; filters?: ReactNode; actions?: ReactNode;
