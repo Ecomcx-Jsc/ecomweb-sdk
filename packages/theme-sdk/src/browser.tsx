@@ -32,12 +32,8 @@ export interface PluginClient {
 }
 
 /**
- * Gọi endpoint của plugin từ component client — cùng endpoint với `pluginFetch` phía server, qua proxy của website
- * (`/api/cms/plugins/{slug}/…`): gửi kèm phiên của người đang đăng nhập (ICurrentUser ở backend), chặn gọi từ trang khác.
- * Lỗi → `PluginApiError` (status, title, errors theo trường).
- *
- *   const shop = pluginClient("shop");
- *   const cart = await shop.post<Cart>("/cart/items", { productId, qty: 1 });
+ * Gọi endpoint plugin từ client qua proxy website, kèm phiên đăng nhập. Lỗi là `PluginApiError`.
+ *   pluginClient("shop").post("/cart/items", { productId })
  */
 export function pluginClient(slug: string): PluginClient {
   if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(slug)) throw new Error(`pluginClient: slug không hợp lệ "${slug}"`);

@@ -139,11 +139,8 @@ export const getPluginApi = <T = Record<string, unknown>>(slug: string) => host(
 export const waitForPluginApi = <T = Record<string, unknown>>(slug: string, timeoutMs?: number) =>
   host().plugins ? host().plugins!.wait<T>(slug, timeoutMs) : Promise.resolve(undefined);
 /**
- * Dịch chuỗi giao diện theo khoá (ICU MessageFormat). Bản dịch của plugin đặt trong gói: locales/vi.json, locales/en.json
- * — CMS tự nạp với namespace = slug plugin:
- *   locales/en.json: { "form.title": "Contact", "form.count": "{count, plural, one {# message} other {# messages}}" }
- *   const t = createT("lien-he");  t("form.title") → "Contact";  t("form.count", { count: 3 }) → "3 messages"
- * Khoá có ":" là khoá đầy đủ ("core:common.save" — nhãn chung của lõi, "plugin-khac:x").
+ * Dịch theo khoá (ICU). Plugin đặt locales/vi.json, en.json; namespace = slug. Khoá có ":" là khoá đầy đủ.
+ *   const t = createT("lien-he"); t("form.count", { count: 3 })
  */
 export const t = (key: string, values?: Record<string, unknown>) => (host().i18n.t ? host().i18n.t!(key, values) : key);
 /** Hàm dịch gắn sẵn namespace của plugin. */
@@ -167,12 +164,7 @@ export const api = {
 /** Việc AI có sẵn của core (Cài đặt › AI): chữ, tiêu đề, slug, thẻ, mô tả SEO, dịch… */
 export type AiTask = "rewrite" | "shorten" | "expand" | "fix" | "summarize" | "excerpt" | "seo_description" | "title" | "titles" | "slug" | "tags" | "write" | "translate" | "custom";
 
-/**
- * AI của core cho plugin (CMS ≥ 1.26.0): dùng khoá API, giới hạn lượt/tháng và nhà cung cấp mà chủ site đã cài —
- * plugin không giữ khoá riêng. Plugin phải khai quyền "ai" trong plugin.json (CMS ≥ 1.26.2; chủ site đồng ý khi cài, tắt / đặt hạn mức riêng
- * ở Cài đặt › AI). AI chỉ nhận đúng đoạn chữ plugin gửi — không có công cụ, không đọc được dữ liệu của website. Mỗi lượt gọi tính vào giới hạn tháng; lỗi (chưa bật, sai khoá, hết lượt) ném Error có thông báo dễ hiểu.
- * Người dùng cần quyền sửa bài. Hiện nút AI chỉ khi `enabled`.
- */
+/** AI của core cho plugin, không cần khoá riêng. Cần quyền "ai" trong plugin.json; chỉ hiện nút khi `enabled`. */
 /** Plugin nào đang chạy mã này: ghi nhận lúc bundle nạp (host đặt owner). Máy chủ kiểm quyền "ai" + chính sách của plugin đó. */
 const AI_OWNER = (() => { try { const o = host().currentOwner?.(); return o && o !== "core" ? o : undefined; } catch { return undefined; } })();
 

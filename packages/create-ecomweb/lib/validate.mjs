@@ -323,10 +323,8 @@ function sourceFiles(dir) {
 
 /** Cảnh báo từ mã nguồn: API đã bỏ, tên khối defineBlock không theo dạng "slug/tên" (tên không có "/" dành cho khối lõi). */
 /**
- * Mã C# của plugin: AddSingleton cho lớp có constructor nhận IPluginSettings / IPluginDb / DbContext → cảnh báo (không chặn).
- * Các dịch vụ này gắn với từng phiên xử lý yêu cầu (scoped); singleton sống suốt vòng đời ứng dụng nên giữ mãi bản đầu tiên,
- * dữ liệu có thể cũ hoặc lỗi "đã bị dispose". Dùng AddScoped.
- * Giới hạn: so khớp bằng regex trên tên lớp, không phân giải kiểu thật — đổi sang Roslyn nếu có báo nhầm.
+ * Cảnh báo AddSingleton cho lớp nhận IPluginSettings / IPluginDb / DbContext (scoped).
+ * Giới hạn: so bằng regex, đổi sang Roslyn nếu báo nhầm.
  */
 export function singletonScopedDeps(dir, sources) {
   let files = sources ? expandSources(dir, sources) : [];

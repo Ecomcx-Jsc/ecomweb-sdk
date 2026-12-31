@@ -341,11 +341,8 @@ export interface TableSettings {
 export interface AskOptions { title?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean }
 
 /**
- * Slot admin của plugin (registerSlot). Hợp đồng chung cho form (CMS ≥ 1.29), plugin không cần biết nhau:
- * - "form.settings": plugin có form (ecx-contact-form…) đặt `<Slot name="form.settings" props={{ form, value, set }} />` trong trang sửa form;
- *   `form` = định danh ("ecx-contact-form:5"), `value` = túi cài đặt mở rộng (JsonObject), `set(next)` ghi lại cả túi. Plugin khác
- *   (captcha, chống spam, CRM) chèn ô vào đây và chỉ ghi khoá riêng theo slug: `set({ ...value, "ecx-captcha": { mode: "on" } })`.
- *   Website: slot "form.fields" (props { form, settings }); backend: hook "form.submitting" (FormSubmittingEvent).
+ * Slot "form.settings": plugin khác chèn ô vào trang sửa form, chỉ ghi khoá theo slug của mình.
+ * Kèm "form.fields" (website) và hook "form.submitting".
  */
 export interface FormSettingsSlotProps { form: string; value: Record<string, unknown>; set(next: Record<string, unknown>): void }
 
@@ -460,12 +457,8 @@ export interface LoginBranding {
 }
 
 /**
- * Props của slot "login.page" (bundle admin.loginEntry) — thay cả trang đăng nhập trang quản trị.
- * Giữ form của core: đặt <CoreForm /> trong bố cục riêng, hoặc bọc bằng <Shell branding={branding}>.
- * Tự vẽ form: dùng auth.* (ô name="extra.*" gửi qua tham số extra). Lỗi khi vẽ → core tự hiện trang mặc định;
- * /admin/?core-login=1 luôn bỏ qua giao diện đăng nhập của plugin.
- * Các slot nhỏ hơn (props { branding }): "login.brand" (thay panel thương hiệu), "login.form.before", "login.form.after", "login.footer";
- * "login.form.fields" (props { form }) thêm ô vào form.
+ * Props của slot "login.page". Dùng <CoreForm /> hoặc <Shell>; lỗi vẽ thì hiện trang mặc định,
+ * /admin/?core-login=1 bỏ qua plugin.
  */
 export interface LoginPageProps {
   branding: LoginBranding;
@@ -978,12 +971,8 @@ export interface UiKit {
   /** Vùng thả tệp từ máy (hoặc bấm để chọn); lọc theo `accept` ("image/*", ".csv"). CMS ≥ 1.40. */
   DropZone?: ComponentType<{ onFiles(files: File[]): void; accept?: string; multiple?: boolean; disabled?: boolean; className?: string; children?: ReactNode; label?: string }>;
   /**
-   * Trình soạn nội dung dạng khối của CMS nhúng trong form (mô tả sản phẩm…): định dạng chữ, ảnh, bảng, nút, khối của theme / plugin.
-   * `value` là nội dung dạng khối (`{ version, blocks }`, như `post.content`), chỉ đọc lúc mở — đổi `id` để nạp lại; `onChange` nhận nội dung mới.
-   * CMS ≥ 1.40.
-   *
-   * Trợ lý AI có sẵn khi website bật AI, dùng được mọi khối mà không phải khai gì. `label` cho AI biết ô này là gì ("Mô tả sản phẩm").
-   * `ai` để AI đọc và điền cả các ô chữ cạnh nội dung, hoặc dùng loại tài liệu riêng của plugin (`IAiDocument`); `ai={false}` tắt AI ở ô này. CMS ≥ 1.58.
+   * Trình soạn khối nhúng trong form. `value` chỉ đọc lúc mở, đổi `id` để nạp lại. CMS ≥ 1.40.
+   * `label`, `ai` cho trợ lý AI; `ai={false}` tắt (CMS ≥ 1.58).
    */
   ContentEditor?: ComponentType<ContentEditorProps>;
   /**

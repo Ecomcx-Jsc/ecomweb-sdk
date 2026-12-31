@@ -102,13 +102,7 @@ export async function buildAdmin(dir, outFile, name = "index") {
   return true;
 }
 
-/**
- * DLL mà core đã nạp sẵn: chép thêm vào gói sẽ nạp hai bản (lỗi kiểu/DI khó hiểu, gói phình vài chục MB).
- * Chỉ loại thứ core CHẮC CHẮN có: Cms.* (SDK plugin + lõi), EF Core, Npgsql.
- * Không loại System.* / Microsoft.Extensions.* / Microsoft.AspNetCore.*: thư viện của khung .NET không bao giờ nằm trong thư mục
- * publish, nên tên như vậy xuất hiện ở đó là gói NuGet mà core có thể không có (vd System.Linq.Dynamic.Core) — bỏ đi thì plugin hỏng.
- * Chép thừa thì vô hại: core nạp bản của chính nó trước nếu có.
- */
+/** DLL core đã có thì không chép vào gói: Cms.*, EF Core, Npgsql. Giữ System.* / Microsoft.* vì có thể là gói NuGet core không có. */
 const CORE_PROVIDED = /^(Cms\.|Microsoft\.EntityFrameworkCore(\.|$)|Npgsql(\.|$))/;
 export function isCoreProvided(file) {
   return /\.(dll|pdb|xml)$/i.test(file) && CORE_PROVIDED.test(file.replace(/\.(dll|pdb|xml)$/i, "").replace(/\.resources$/i, ""));
