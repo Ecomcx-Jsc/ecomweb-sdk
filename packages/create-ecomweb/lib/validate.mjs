@@ -326,7 +326,7 @@ function sourceFiles(dir) {
  * Mã C# của plugin: AddSingleton cho lớp có constructor nhận IPluginSettings / IPluginDb / DbContext → cảnh báo (không chặn).
  * Các dịch vụ này gắn với từng phiên xử lý yêu cầu (scoped); singleton sống suốt vòng đời ứng dụng nên giữ mãi bản đầu tiên,
  * dữ liệu có thể cũ hoặc lỗi "đã bị dispose". Dùng AddScoped.
- * shortcut: so khớp bằng regex trên tên lớp, không phân giải kiểu thật — đổi sang Roslyn nếu có báo nhầm.
+ * Giới hạn: so khớp bằng regex trên tên lớp, không phân giải kiểu thật — đổi sang Roslyn nếu có báo nhầm.
  */
 export function singletonScopedDeps(dir, sources) {
   let files = sources ? expandSources(dir, sources) : [];
@@ -486,7 +486,7 @@ export function themeTokens(dir, manifest) {
   const chain = [{ dir, manifest }];
   for (let cur = manifest, guard = 0; cur?.parent && guard++ < 5;) {
     const pdir = path.join(dir, "..", cur.parent);
-    // shortcut: chỉ tìm theme cha nằm cạnh (cùng thư mục themes/); cha là theme lõi của CMS (default, ecomweb-builder…) không có ở đây → coi như đủ token
+    // Giới hạn: chỉ tìm theme cha nằm cạnh (cùng thư mục themes/); cha là theme lõi của CMS (default, ecomweb-builder…) không có ở đây → coi như đủ token
     if (!fs.existsSync(path.join(pdir, "theme.json"))) return [];
     cur = JSON.parse(fs.readFileSync(path.join(pdir, "theme.json"), "utf8"));
     chain.push({ dir: pdir, manifest: cur });

@@ -1,5 +1,5 @@
 /**
- * Luật "AI" của validate (plan 64). Đỏ = không đóng gói được. Hình dạng theo hợp đồng core (AiContract.cs):
+ * Luật "AI" của validate. Đỏ = không đóng gói được. Hình dạng theo hợp đồng core (AiContract.cs):
  *   "ai": { "aiContract": 1, "summary": "...",
  *           "data": { "<tên>": { "label": "...", "perLocale": true, "read": "perm", "write": "perm",
  *                                "fields": { "<trường>": "<role>" | { "role": "<role>", "fields": { ... } } } } } }

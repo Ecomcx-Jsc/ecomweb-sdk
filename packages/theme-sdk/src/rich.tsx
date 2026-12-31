@@ -67,7 +67,7 @@ export interface RenderContext {
   binding?(source: string, args: Record<string, string | number | boolean>, ctx: RenderContext): Promise<unknown>;
   /** Tiêu đề của bài (khối mục lục) — renderContent ngoài cùng tính. */
   headings?: Array<{ level: number; id: string; text: string }>;
-  /** Chú thích của mark `footnote` trong nội dung đang vẽ (đánh số theo thứ tự xuất hiện). shortcut: chỉ gom trong một lần renderContent, mẫu đồng bộ lồng vào không có số. */
+  /** Chú thích của mark `footnote` trong nội dung đang vẽ (đánh số theo thứ tự xuất hiện). Giới hạn: chỉ gom trong một lần renderContent, mẫu đồng bộ lồng vào không có số. */
   footnotes?: { notes: Array<{ note: string; mark: object }>; prefix: string };
   /**
    * Đang xem bản nháp (Trình dựng / xem trực tiếp): gắn data-ecx-doc + data-ecx-path cho từng khối để khung soạn ở admin

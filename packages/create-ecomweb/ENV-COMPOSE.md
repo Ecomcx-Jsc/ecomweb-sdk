@@ -32,4 +32,4 @@ bản phát hành SAU 1.52.0 là bản đầu tiên dùng file chung. Image hai 
 - Core: `gen-compose.py --check` đạt, `docker compose -f deploy/dev/docker-compose.yml config -q` đạt, DeployStatic 442/442.
 - sdk: `node scripts/test.mjs` đạt; test mới giả lập "có file chung" / "CMS cũ" bằng thư mục tạm và hàm `cat` giả (không gọi Docker).
 - Ghép thử file core + file phủ bằng `docker compose config` (chỉ đọc cấu hình): tên dự án, cổng, mount, build context đúng.
-- CHƯA chạy `env up` thật (Docker máy này ít RAM — Claude 2 thử): cần xem `init` → postgres/redis chạy, website lên, `--dev` mount, đường Store, đường `--build`.
+- CHƯA chạy `env up` thật (Docker máy này ít RAM): cần xem `init` → postgres/redis chạy, website lên, `--dev` mount, đường Store, đường `--build`.
